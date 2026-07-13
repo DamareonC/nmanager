@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.21)
+
+project(nmanager
+    LANGUAGES CXX
+    VERSION 1.0.0
+    DESCRIPTION "File manager made with C++ and Qt"
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+find_package(Qt6 COMPONENTS Core Gui Widgets REQUIRED)
+
+add_executable(${PROJECT_NAME}
+    ${CMAKE_SOURCE_DIR}/src/main.cpp
+)
+
+target_link_libraries(${PROJECT_NAME}
+    Qt::Core
+    Qt::Gui
+    Qt::Widgets
+)
+
+install(TARGETS ${PROJECT_NAME} RUNTIME)
+
+set(CPACK_PACKAGE_VENDOR "Damareon Carter")
+set(CPACK_PACKAGE_NAME ${PROJECT_NAME})
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_SYSTEM_NAME ${CMAKE_SYSTEM_NAME})
+set(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CPACK_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR})
+set(CPACK_RESOURCE_FILE_LICENSE ${CMAKE_SOURCE_DIR}/LICENSE.md)
+set(CPACK_RESOURCE_FILE_README ${CMAKE_SOURCE_DIR}/README.md)
+
+include(CPack)
