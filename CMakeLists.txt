@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.16)
 
 project(nmanager
     LANGUAGES CXX
@@ -7,23 +7,31 @@ project(nmanager
 )
 
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 COMPONENTS Core Gui Widgets REQUIRED)
-
-add_executable(${PROJECT_NAME}
+set(PROJECT_SOURCES
     ${CMAKE_SOURCE_DIR}/src/main.cpp
+    ${CMAKE_SOURCE_DIR}/src/main_window.cpp
 )
 
-target_link_libraries(${PROJECT_NAME}
-    Qt::Core
-    Qt::Gui
-    Qt::Widgets
-)
+find_package(Qt6 COMPONENTS Widgets REQUIRED)
 
-install(TARGETS ${PROJECT_NAME} RUNTIME)
+qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${PROJECT_SOURCES})
+
+target_link_libraries(${PROJECT_NAME} PRIVATE Qt::Widgets)
+
+include(GNUInstallDirs)
+include(CPack)
+
+install(TARGETS ${PROJECT_NAME}
+    BUNDLE DESTINATION .
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
 
 set(CPACK_PACKAGE_VENDOR "Damareon Carter")
 set(CPACK_PACKAGE_NAME ${PROJECT_NAME})
@@ -33,4 +41,4 @@ set(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CPA
 set(CPACK_RESOURCE_FILE_LICENSE ${CMAKE_SOURCE_DIR}/LICENSE.md)
 set(CPACK_RESOURCE_FILE_README ${CMAKE_SOURCE_DIR}/README.md)
 
-include(CPack)
+qt_finalize_executable(${PROJECT_NAME})

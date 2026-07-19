@@ -10,7 +10,7 @@ So far, NManager has only been built and tested on Linux.
 
 * C++20 compiler (GCC or Clang)
 * Build system (Make or Ninja; Ninja is used in provided presets)
-* CMake (3.21 or later)
+* CMake (3.16 or later)
 * Qt6 (on Linux, install via your distro's package manager; the package will be named `qt6-base` or similar)
 * Git
 

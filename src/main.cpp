@@ -1,10 +1,11 @@
+#include "main_window.h"
+
 #include <QApplication>
-#include <QMainWindow>
 
 int main(int argc, char* argv[])
 {
     const QApplication app{argc, argv};
-    QMainWindow window{};
+    MainWindow window{};
 
     window.resize(640, 480);
     window.show();
