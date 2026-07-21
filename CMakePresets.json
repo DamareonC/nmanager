@@ -35,8 +35,7 @@
         {
             "name": "default",
             "hidden": true,
-            "configurePreset": "default",
-            "jobs": 0
+            "configurePreset": "default"
         },
         {
             "name": "debug",
