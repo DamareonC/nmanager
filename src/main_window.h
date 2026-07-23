@@ -12,6 +12,11 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
+public slots:
+    void loadDirectory();
 private:
     Ui::MainWindow* const ui;
+    QString currentDir;
+
+    void stripTrailingSlashes() const;
 };
