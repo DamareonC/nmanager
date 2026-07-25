@@ -17,8 +17,9 @@ private:
     Ui::MainWindow* const ui;
     QString currentDir;
 
-    void stripTrailingSlashes() const;
+    void stripSlashes() const;
 private slots:
     void loadDirectory();
-    void onEntryClick(QListWidgetItem* item);
+    void onEntryReturn(const QListWidgetItem* item);
+    void onUpButtonClick();
 };

@@ -82,7 +82,7 @@ CMakeUserPresets.json
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #cmake-build-*
 
-/.vscode
+.vscode/
 
 # Qt-es
 object_script.*.Release
@@ -124,3 +124,4 @@ CMakeLists.txt.user*
 *creator.user*
 
 *_qmlcache.qrc
+.qtcreator/

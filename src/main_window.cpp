@@ -12,7 +12,8 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->loadDirectory();
 
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::loadDirectory);
-    connect(this->ui->listWidget, &QListWidget::itemDoubleClicked, this, &MainWindow::onEntryClick);
+    connect(this->ui->listWidget, &QListWidget::itemDoubleClicked, this, &MainWindow::onEntryReturn);
+    connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
 
 MainWindow::~MainWindow()
@@ -20,9 +21,30 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+void MainWindow::stripSlashes() const //Still need to fix issue with multiple non-trailing slashes
+{
+    const QStringView path{this->ui->lineEdit->text()};
+    qint32 count{0};
+
+    if (path.count('/') == path.length())
+    {
+        this->ui->lineEdit->setText("/");
+        return;
+    }
+
+    for (QChar iter : std::views::reverse(path))
+    {
+        if (iter != '/') break;
+        count++;
+    }
+
+    if (count == 0) return;
+    this->ui->lineEdit->setText(this->ui->lineEdit->text().chopped(count));
+}
+
 void MainWindow::loadDirectory()
 {
-    this->stripTrailingSlashes();
+    this->stripSlashes();
 
     const std::string data{std::move(this->ui->lineEdit->text().toStdString())};
 
@@ -47,28 +69,31 @@ void MainWindow::loadDirectory()
     }
 }
 
-void MainWindow::stripTrailingSlashes() const
+void MainWindow::onEntryReturn(const QListWidgetItem* const item)
 {
-    const QStringView path{this->ui->lineEdit->text()};
-    qint32 count{0};
-
-    for (QChar iter : std::views::reverse(path))
-    {
-        if (iter != '/') break;
-        count++;
-    }
-
-    if (count == 0) return;
-    this->ui->lineEdit->setText(this->ui->lineEdit->text().chopped(count));
-}
-
-void MainWindow::onEntryClick(QListWidgetItem* const item)
-{
-    std::string path{std::move(this->currentDir.toStdString() + "/" + item->text().toStdString())};
+    const std::string separator{this->currentDir == "/" ? "" : "/"};
+    const std::string path{std::move(this->currentDir.toStdString() + separator + item->text().toStdString())};
 
     if (std::filesystem::is_directory(path))
     {
         this->ui->lineEdit->setText(QString::fromStdString(path));
         this->loadDirectory();
     }
+}
+
+void MainWindow::onUpButtonClick()
+{
+    if (this->currentDir == "/") return;
+
+    if (this->currentDir.count("/") == 1)
+    {
+        this->ui->lineEdit->setText("/");
+    }
+    else
+    {
+        const qsizetype lastSlashIndex{this->currentDir.lastIndexOf('/')};
+        this->ui->lineEdit->setText(this->currentDir.sliced(0, lastSlashIndex));
+    }
+
+    this->loadDirectory();
 }
