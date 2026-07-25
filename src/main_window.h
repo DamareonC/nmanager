@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QListWidgetItem>
 #include <QMainWindow>
 
 QT_BEGIN_NAMESPACE
@@ -12,11 +13,12 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
-public slots:
-    void loadDirectory();
 private:
     Ui::MainWindow* const ui;
     QString currentDir;
 
     void stripTrailingSlashes() const;
+private slots:
+    void loadDirectory();
+    void onEntryClick(QListWidgetItem* item);
 };

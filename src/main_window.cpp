@@ -8,11 +8,11 @@
 MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, currentDir{}
 {
     this->ui->setupUi(this);
-
     this->ui->lineEdit->setText(std::getenv("HOME"));
     this->loadDirectory();
 
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::loadDirectory);
+    connect(this->ui->listWidget, &QListWidget::itemDoubleClicked, this, &MainWindow::onEntryClick);
 }
 
 MainWindow::~MainWindow()
@@ -24,7 +24,7 @@ void MainWindow::loadDirectory()
 {
     this->stripTrailingSlashes();
 
-    const std::string data{this->ui->lineEdit->text().toUtf8().constData()};
+    const std::string data{std::move(this->ui->lineEdit->text().toStdString())};
 
     if (this->ui->lineEdit->text() == this->currentDir) return;
 
@@ -37,12 +37,12 @@ void MainWindow::loadDirectory()
             this->ui->listWidget->addItem(entry.path().filename().c_str());
         }
 
-        this->currentDir = this->ui->lineEdit->text();
+        this->currentDir = std::move(this->ui->lineEdit->text());
     }
     else
     {
         QErrorMessage errorMessage{this};
-        errorMessage.showMessage(std::format("Error reading directory {}: {}", data, code.message()).data());
+        errorMessage.showMessage(QString::fromStdString(std::format("Error reading directory {}: {}", data, code.message())));
         errorMessage.exec();
     }
 }
@@ -50,7 +50,7 @@ void MainWindow::loadDirectory()
 void MainWindow::stripTrailingSlashes() const
 {
     const QStringView path{this->ui->lineEdit->text()};
-    qint32 count = 0;
+    qint32 count{0};
 
     for (QChar iter : std::views::reverse(path))
     {
@@ -60,4 +60,15 @@ void MainWindow::stripTrailingSlashes() const
 
     if (count == 0) return;
     this->ui->lineEdit->setText(this->ui->lineEdit->text().chopped(count));
+}
+
+void MainWindow::onEntryClick(QListWidgetItem* const item)
+{
+    std::string path{std::move(this->currentDir.toStdString() + "/" + item->text().toStdString())};
+
+    if (std::filesystem::is_directory(path))
+    {
+        this->ui->lineEdit->setText(QString::fromStdString(path));
+        this->loadDirectory();
+    }
 }
