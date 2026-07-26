@@ -22,5 +22,6 @@ private:
 private slots:
     void loadDirectory();
     void onEntryActivate(const QListWidgetItem* item);
+    void onHomeButtonClick();
     void onUpButtonClick();
 };

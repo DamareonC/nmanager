@@ -14,6 +14,7 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
 
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::loadDirectory);
     connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
+    connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
 
@@ -85,6 +86,16 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
         this->ui->lineEdit->setText(QString::fromStdString(path));
         this->loadDirectory();
     }
+}
+
+void MainWindow::onHomeButtonClick()
+{
+    const char* const home{std::getenv("HOME")};
+
+    if (this->currentDir == home) return;
+
+    this->ui->lineEdit->setText(home);
+    this->loadDirectory();
 }
 
 void MainWindow::onUpButtonClick()
