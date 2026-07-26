@@ -4,6 +4,7 @@
 #include <filesystem>
 
 #include <QErrorMessage>
+#include <QResizeEvent>
 
 MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, currentDir{}
 {
@@ -12,7 +13,7 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->loadDirectory();
 
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::loadDirectory);
-    connect(this->ui->listWidget, &QListWidget::itemDoubleClicked, this, &MainWindow::onEntryReturn);
+    connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
 
@@ -42,19 +43,24 @@ void MainWindow::stripSlashes() const //Still need to fix issue with multiple no
     this->ui->lineEdit->setText(this->ui->lineEdit->text().chopped(count));
 }
 
+void MainWindow::resizeEvent(QResizeEvent* const event)
+{
+    this->ui->layoutWidget->resize(event->size());
+}
+
 void MainWindow::loadDirectory()
 {
     this->stripSlashes();
 
-    const std::string data{std::move(this->ui->lineEdit->text().toStdString())};
+    const std::string path{std::move(this->ui->lineEdit->text().toStdString())};
 
     if (this->ui->lineEdit->text() == this->currentDir) return;
 
-    if (std::error_code code; std::filesystem::is_directory(data, code))
+    if (std::error_code code; std::filesystem::is_directory(path, code))
     {
         this->ui->listWidget->clear();
 
-        for (const auto& entry : std::filesystem::directory_iterator(data))
+        for (const auto& entry : std::filesystem::directory_iterator(path))
         {
             this->ui->listWidget->addItem(entry.path().filename().c_str());
         }
@@ -64,12 +70,12 @@ void MainWindow::loadDirectory()
     else
     {
         QErrorMessage errorMessage{this};
-        errorMessage.showMessage(QString::fromStdString(std::format("Error reading directory {}: {}", data, code.message())));
+        errorMessage.showMessage(QString::fromStdString(std::format("Error reading directory {}: {}", path, code.message())));
         errorMessage.exec();
     }
 }
 
-void MainWindow::onEntryReturn(const QListWidgetItem* const item)
+void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
     const std::string separator{this->currentDir == "/" ? "" : "/"};
     const std::string path{std::move(this->currentDir.toStdString() + separator + item->text().toStdString())};

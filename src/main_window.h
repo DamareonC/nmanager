@@ -18,8 +18,9 @@ private:
     QString currentDir;
 
     void stripSlashes() const;
+    void resizeEvent(QResizeEvent* event) override;
 private slots:
     void loadDirectory();
-    void onEntryReturn(const QListWidgetItem* item);
+    void onEntryActivate(const QListWidgetItem* item);
     void onUpButtonClick();
 };
