@@ -15,6 +15,7 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::loadDirectory);
     connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
     connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
+    connect(this->ui->reloadButton, &QPushButton::clicked, this, &MainWindow::onReloadButtonClick);
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
 
@@ -26,7 +27,7 @@ MainWindow::~MainWindow()
 void MainWindow::stripSlashes() const //Still need to fix issue with multiple non-trailing slashes
 {
     const QStringView path{this->ui->lineEdit->text()};
-    qint32 count{0};
+    qsizetype count{0};
 
     if (path.count('/') == path.length())
     {
@@ -54,8 +55,6 @@ void MainWindow::loadDirectory()
     this->stripSlashes();
 
     const std::string path{std::move(this->ui->lineEdit->text().toStdString())};
-
-    if (this->ui->lineEdit->text() == this->currentDir) return;
 
     if (std::error_code code; std::filesystem::is_directory(path, code))
     {
@@ -92,9 +91,13 @@ void MainWindow::onHomeButtonClick()
 {
     const char* const home{std::getenv("HOME")};
 
-    if (this->currentDir == home) return;
-
     this->ui->lineEdit->setText(home);
+    this->loadDirectory();
+}
+
+void MainWindow::onReloadButtonClick()
+{
+    this->ui->lineEdit->setText(this->currentDir);
     this->loadDirectory();
 }
 

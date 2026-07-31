@@ -13,15 +13,17 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
+protected:
+    void resizeEvent(QResizeEvent* event) override;
 private:
     Ui::MainWindow* const ui;
     QString currentDir;
 
     void stripSlashes() const;
-    void resizeEvent(QResizeEvent* event) override;
 private slots:
     void loadDirectory();
     void onEntryActivate(const QListWidgetItem* item);
     void onHomeButtonClick();
+    void onReloadButtonClick();
     void onUpButtonClick();
 };
