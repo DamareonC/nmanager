@@ -6,15 +6,18 @@
 #include <QErrorMessage>
 #include <QResizeEvent>
 
-MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, currentDir{}
+MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}
 {
     this->ui->setupUi(this);
     this->ui->lineEdit->setText(std::getenv("HOME"));
     this->loadDirectory();
+    this->checkButtonsEnabled();
 
-    connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::loadDirectory);
+    connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::onLineEditReturned);
     connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
     connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
+    connect(this->ui->nextButton, &QPushButton::clicked, this, &MainWindow::onNextButtonClick);
+    connect(this->ui->prevButton, &QPushButton::clicked, this, &MainWindow::onPrevButtonClick);
     connect(this->ui->reloadButton, &QPushButton::clicked, this, &MainWindow::onReloadButtonClick);
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
@@ -22,6 +25,26 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+void MainWindow::checkButtonsEnabled() const
+{
+    this->ui->homeButton->setEnabled(this->currentDir != std::getenv("HOME"));
+    this->ui->prevButton->setEnabled(!this->prevDirs.empty());
+    this->ui->nextButton->setEnabled(!this->nextDirs.empty());
+    this->ui->upButton->setEnabled(this->currentDir != "/");
+}
+
+void MainWindow::setCurrentDir(const QString& path)
+{
+    this->ui->lineEdit->setText(path);
+
+    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    {
+        this->prevDirs.emplace(std::move(oldDir));
+        std::stack<QString>{}.swap(this->nextDirs);
+        this->checkButtonsEnabled();
+    }
 }
 
 void MainWindow::stripSlashes() const //Still need to fix issue with multiple non-trailing slashes
@@ -50,7 +73,7 @@ void MainWindow::resizeEvent(QResizeEvent* const event)
     this->ui->layoutWidget->resize(event->size());
 }
 
-void MainWindow::loadDirectory()
+bool MainWindow::loadDirectory()
 {
     this->stripSlashes();
 
@@ -65,34 +88,60 @@ void MainWindow::loadDirectory()
             this->ui->listWidget->addItem(entry.path().filename().c_str());
         }
 
-        this->currentDir = std::move(this->ui->lineEdit->text());
+        this->currentDir = this->ui->lineEdit->text();
+
+        return true;
     }
     else
     {
         QErrorMessage errorMessage{this};
         errorMessage.showMessage(QString::fromStdString(std::format("Error reading directory {}: {}", path, code.message())));
         errorMessage.exec();
+
+        return false;
     }
 }
 
 void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
-    const std::string separator{this->currentDir == "/" ? "" : "/"};
-    const std::string path{std::move(this->currentDir.toStdString() + separator + item->text().toStdString())};
-
-    if (std::filesystem::is_directory(path))
+    if (const std::string path{std::move(this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString())}; std::filesystem::is_directory(path))
     {
-        this->ui->lineEdit->setText(QString::fromStdString(path));
-        this->loadDirectory();
+        this->setCurrentDir(QString::fromStdString(path));
     }
 }
 
 void MainWindow::onHomeButtonClick()
 {
-    const char* const home{std::getenv("HOME")};
+    this->setCurrentDir(std::getenv("HOME"));
+}
 
-    this->ui->lineEdit->setText(home);
-    this->loadDirectory();
+void MainWindow::onLineEditReturned()
+{
+    this->setCurrentDir(this->ui->lineEdit->text());
+}
+
+void MainWindow::onNextButtonClick()
+{
+    this->ui->lineEdit->setText(this->nextDirs.top());
+
+    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    {
+        this->nextDirs.pop();
+        this->prevDirs.emplace(std::move(oldDir));
+        this->checkButtonsEnabled();
+    }
+}
+
+void MainWindow::onPrevButtonClick()
+{
+    this->ui->lineEdit->setText(this->prevDirs.top());
+
+    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    {
+        this->prevDirs.pop();
+        this->nextDirs.emplace(std::move(oldDir));
+        this->checkButtonsEnabled();
+    }
 }
 
 void MainWindow::onReloadButtonClick()
@@ -115,5 +164,10 @@ void MainWindow::onUpButtonClick()
         this->ui->lineEdit->setText(this->currentDir.sliced(0, lastSlashIndex));
     }
 
-    this->loadDirectory();
+    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    {
+        this->prevDirs.emplace(std::move(oldDir));
+        std::stack<QString>{}.swap(this->nextDirs);
+        this->checkButtonsEnabled();
+    }
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stack>
+
 #include <QListWidgetItem>
 #include <QMainWindow>
 
@@ -18,12 +20,18 @@ protected:
 private:
     Ui::MainWindow* const ui;
     QString currentDir;
+    std::stack<QString> prevDirs, nextDirs;
 
+    void checkButtonsEnabled() const;
+    void setCurrentDir(const QString& path);
     void stripSlashes() const;
 private slots:
-    void loadDirectory();
+    bool loadDirectory();
     void onEntryActivate(const QListWidgetItem* item);
     void onHomeButtonClick();
+    void onLineEditReturned();
+    void onNextButtonClick();
+    void onPrevButtonClick();
     void onReloadButtonClick();
     void onUpButtonClick();
 };

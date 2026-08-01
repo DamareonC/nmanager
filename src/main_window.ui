@@ -13,7 +13,7 @@
   <property name="windowTitle">
    <string>NManager</string>
   </property>
-  <widget class="QWidget" name="centralwidget">
+  <widget class="QWidget" name="centralWidget">
    <widget class="QWidget" name="layoutWidget">
     <property name="geometry">
      <rect>
@@ -32,6 +32,20 @@
        <property name="spacing">
         <number>0</number>
        </property>
+       <item>
+        <widget class="QPushButton" name="prevButton">
+         <property name="text">
+          <string>Previous</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="nextButton">
+         <property name="text">
+          <string>Next</string>
+         </property>
+        </widget>
+       </item>
        <item>
         <widget class="QPushButton" name="upButton">
          <property name="sizePolicy">
