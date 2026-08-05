@@ -1,8 +1,11 @@
 Language: Cpp
 BasedOnStyle: clang-format
 
+AccessModifierOffset: -4
 AlignAfterOpenBracket: true
 AllowAllArgumentsOnNextLine: false
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortNamespacesOnASingleLine: true
 BinPackArguments: true
 BracedInitializerIndentWidth: 4
 BreakAfterOpenBracketBracedList: true
@@ -11,7 +14,9 @@ BreakBeforeCloseBracketBracedList: true
 ColumnLimit: 0
 ConstructorInitializerIndentWidth: 4
 ContinuationIndentWidth: 4
-Cpp11BracedListStyle: Block
+Cpp11BracedListStyle: FunctionCall
+EmptyLineAfterAccessModifier: Never
+EmptyLineBeforeAccessModifier: Never
 IndentCaseLabels: true
 IndentPPDirectives: Leave
 IndentWidth: 4
@@ -22,5 +27,3 @@ PointerAlignment: Left
 SortIncludes: CaseSensitive
 SpaceBeforeParens: ControlStatements
 TabWidth: 4
-EmptyLineBeforeAccessModifier: Never
-AllowShortNamespacesOnASingleLine: true

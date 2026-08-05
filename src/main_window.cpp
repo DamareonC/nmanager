@@ -47,7 +47,7 @@ void MainWindow::setCurrentDir(const QString& path)
     }
 }
 
-void MainWindow::stripSlashes() const //Still need to fix issue with multiple non-trailing slashes
+void MainWindow::stripSlashes() const // Still need to fix issue with multiple non-trailing slashes
 {
     const QStringView path{this->ui->lineEdit->text()};
     qsizetype count{0};
@@ -84,9 +84,7 @@ bool MainWindow::loadDirectory()
         this->ui->listWidget->clear();
 
         for (const auto& entry : std::filesystem::directory_iterator(path))
-        {
             this->ui->listWidget->addItem(entry.path().filename().c_str());
-        }
 
         this->currentDir = this->ui->lineEdit->text();
 
@@ -105,9 +103,7 @@ bool MainWindow::loadDirectory()
 void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
     if (const std::string path{std::move(this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString())}; std::filesystem::is_directory(path))
-    {
         this->setCurrentDir(QString::fromStdString(path));
-    }
 }
 
 void MainWindow::onHomeButtonClick()

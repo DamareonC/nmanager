@@ -34,15 +34,27 @@
        </property>
        <item>
         <widget class="QPushButton" name="prevButton">
+         <property name="toolTip">
+          <string>Go to previous folder</string>
+         </property>
          <property name="text">
-          <string>Previous</string>
+          <string/>
+         </property>
+         <property name="icon">
+          <iconset theme="QIcon::ThemeIcon::GoPrevious"/>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="nextButton">
+         <property name="toolTip">
+          <string>Go to next folder</string>
+         </property>
          <property name="text">
-          <string>Next</string>
+          <string/>
+         </property>
+         <property name="icon">
+          <iconset theme="QIcon::ThemeIcon::GoNext"/>
          </property>
         </widget>
        </item>
@@ -54,8 +66,14 @@
            <verstretch>0</verstretch>
           </sizepolicy>
          </property>
+         <property name="toolTip">
+          <string>Go to parent folder</string>
+         </property>
          <property name="text">
-          <string>Up</string>
+          <string/>
+         </property>
+         <property name="icon">
+          <iconset theme="QIcon::ThemeIcon::GoUp"/>
          </property>
          <property name="flat">
           <bool>false</bool>
@@ -64,20 +82,39 @@
        </item>
        <item>
         <widget class="QPushButton" name="homeButton">
+         <property name="toolTip">
+          <string>Go to home folder</string>
+         </property>
          <property name="text">
-          <string>Home</string>
+          <string/>
+         </property>
+         <property name="icon">
+          <iconset theme="QIcon::ThemeIcon::GoHome"/>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="reloadButton">
+         <property name="toolTip">
+          <string>Reload current folder</string>
+         </property>
          <property name="text">
-          <string>Reload</string>
+          <string/>
+         </property>
+         <property name="icon">
+          <iconset theme="QIcon::ThemeIcon::ViewRefresh"/>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QLineEdit" name="lineEdit"/>
+        <widget class="QLineEdit" name="lineEdit">
+         <property name="inputMask">
+          <string/>
+         </property>
+         <property name="placeholderText">
+          <string>Enter absolute path here</string>
+         </property>
+        </widget>
        </item>
       </layout>
      </item>
