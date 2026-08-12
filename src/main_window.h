@@ -4,6 +4,7 @@
 
 #include <QListWidgetItem>
 #include <QMainWindow>
+#include <QMenu>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -21,6 +22,7 @@ private:
     Ui::MainWindow* const ui;
     QString currentDir;
     std::stack<QString> prevDirs, nextDirs;
+    const std::unique_ptr<QMenu> menu;
 
     void checkButtonsEnabled() const;
     void setCurrentDir(const QString& path);

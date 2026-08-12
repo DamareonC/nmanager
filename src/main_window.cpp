@@ -6,12 +6,20 @@
 #include <QErrorMessage>
 #include <QResizeEvent>
 
-MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}
+MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, menu{std::make_unique<QMenu>()}
 {
     this->ui->setupUi(this);
     this->ui->lineEdit->setText(std::getenv("HOME"));
     this->loadDirectory();
     this->checkButtonsEnabled();
+
+    this->menu->addAction("Add New File");
+    this->menu->addAction("Add New Folder");
+    this->menu->addAction("Move to Trash");
+    this->menu->addAction("Delete File or Folder");
+    this->menu->addSeparator();
+    this->menu->addAction("Show Hidden Files");
+    this->ui->menuButton->setMenu(this->menu.get());
 
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::onLineEditReturned);
     connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
