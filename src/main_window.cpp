@@ -10,24 +10,20 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
 {
     this->ui->setupUi(this);
     this->ui->lineEdit->setText(std::getenv("HOME"));
-    this->loadDirectory();
-    this->checkButtonsEnabled();
-
-    this->menu->addAction("Add New File");
-    this->menu->addAction("Add New Folder");
-    this->menu->addAction("Move to Trash");
-    this->menu->addAction("Delete File or Folder");
+    this->addNewFileAction = this->menu->addAction("Add New File");
+    this->addNewFolderAction = this->menu->addAction("Add New Folder");
+    this->moveToTrashAction = this->menu->addAction("Move to Trash");
+    this->deleteFileOrFolderAction = this->menu->addAction("Delete File or Folder");
     this->menu->addSeparator();
-    this->menu->addAction("Show Hidden Files");
+    this->showHiddenFilesAction = this->menu->addAction("Show Hidden Files");
+    this->showHiddenFilesAction->setCheckable(true);
+    this->showHiddenFilesAction->setChecked(true);
     this->ui->menuButton->setMenu(this->menu.get());
 
-    connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::onLineEditReturned);
-    connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
-    connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
-    connect(this->ui->nextButton, &QPushButton::clicked, this, &MainWindow::onNextButtonClick);
-    connect(this->ui->prevButton, &QPushButton::clicked, this, &MainWindow::onPrevButtonClick);
-    connect(this->ui->reloadButton, &QPushButton::clicked, this, &MainWindow::onReloadButtonClick);
-    connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
+    this->checkButtonsEnabled();
+    this->connectWidgets();
+    this->connectActions();
+    this->loadDirectory();
 }
 
 MainWindow::~MainWindow()
@@ -41,6 +37,22 @@ void MainWindow::checkButtonsEnabled() const
     this->ui->prevButton->setEnabled(!this->prevDirs.empty());
     this->ui->nextButton->setEnabled(!this->nextDirs.empty());
     this->ui->upButton->setEnabled(this->currentDir != "/");
+}
+
+void MainWindow::connectActions()
+{
+    connect(this->showHiddenFilesAction, &QAction::triggered, this, [this] { this->loadDirectory(); });
+}
+
+void MainWindow::connectWidgets() const
+{
+    connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::onLineEditReturned);
+    connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
+    connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
+    connect(this->ui->nextButton, &QPushButton::clicked, this, &MainWindow::onNextButtonClick);
+    connect(this->ui->prevButton, &QPushButton::clicked, this, &MainWindow::onPrevButtonClick);
+    connect(this->ui->reloadButton, &QPushButton::clicked, this, &MainWindow::onReloadButtonClick);
+    connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
 
 void MainWindow::setCurrentDir(const QString& path)
@@ -91,8 +103,12 @@ bool MainWindow::loadDirectory()
     {
         this->ui->listWidget->clear();
 
-        for (const auto& entry : std::filesystem::directory_iterator(path))
+        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(path))
+        {
+            if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
+
             this->ui->listWidget->addItem(entry.path().filename().c_str());
+        }
 
         this->currentDir = this->ui->lineEdit->text();
 

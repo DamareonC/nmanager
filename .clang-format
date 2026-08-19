@@ -5,11 +5,31 @@ AccessModifierOffset: -4
 AlignAfterOpenBracket: true
 AllowAllArgumentsOnNextLine: false
 AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLambdasOnASingleLine: All
 AllowShortNamespacesOnASingleLine: true
 BinPackArguments: true
+BraceWrapping:
+  AfterControlStatement: Always
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterObjCDeclaration: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterExternBlock: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  BeforeWhile: true
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyNamespace: true
+  SplitEmptyRecord: true
 BracedInitializerIndentWidth: 4
 BreakAfterOpenBracketBracedList: true
-BreakBeforeBraces: Allman
+BreakBeforeBraces: Custom
 BreakBeforeCloseBracketBracedList: true
 ColumnLimit: 0
 ConstructorInitializerIndentWidth: 4

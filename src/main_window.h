@@ -22,9 +22,16 @@ private:
     Ui::MainWindow* const ui;
     QString currentDir;
     std::stack<QString> prevDirs, nextDirs;
-    const std::unique_ptr<QMenu> menu;
+    std::unique_ptr<QMenu> menu;
+    QAction* addNewFileAction;
+    QAction* addNewFolderAction;
+    QAction* moveToTrashAction;
+    QAction* deleteFileOrFolderAction;
+    QAction* showHiddenFilesAction;
 
     void checkButtonsEnabled() const;
+    void connectActions();
+    void connectWidgets() const;
     void setCurrentDir(const QString& path);
     void stripSlashes() const;
 private slots:
