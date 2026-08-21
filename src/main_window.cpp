@@ -4,18 +4,21 @@
 #include <filesystem>
 
 #include <QErrorMessage>
+#include <QMessageBox>
 #include <QResizeEvent>
+
+namespace fs = std::filesystem;
 
 MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, menu{std::make_unique<QMenu>()}
 {
     this->ui->setupUi(this);
     this->ui->lineEdit->setText(std::getenv("HOME"));
-    this->addNewFileAction = this->menu->addAction("Add New File");
-    this->addNewFolderAction = this->menu->addAction("Add New Folder");
-    this->moveToTrashAction = this->menu->addAction("Move to Trash");
-    this->deleteFileOrFolderAction = this->menu->addAction("Delete File or Folder");
+    this->addNewFileAction = this->menu->addAction(tr("Add New File"));
+    this->addNewFolderAction = this->menu->addAction(tr("Add New Folder"));
+    this->moveToTrashAction = this->menu->addAction(tr("Move to Trash"));
+    this->deleteFileOrFolderAction = this->menu->addAction(tr("Delete File or Folder"));
     this->menu->addSeparator();
-    this->showHiddenFilesAction = this->menu->addAction("Show Hidden Files");
+    this->showHiddenFilesAction = this->menu->addAction(tr("Show Hidden Files"));
     this->showHiddenFilesAction->setCheckable(true);
     this->showHiddenFilesAction->setChecked(true);
     this->ui->menuButton->setMenu(this->menu.get());
@@ -41,6 +44,7 @@ void MainWindow::checkButtonsEnabled() const
 
 void MainWindow::connectActions()
 {
+    connect(this->deleteFileOrFolderAction, &QAction::triggered, this, &MainWindow::onDeleteFileOrFolderAction);
     connect(this->showHiddenFilesAction, &QAction::triggered, this, [this] { this->loadDirectory(); });
 }
 
@@ -99,11 +103,11 @@ bool MainWindow::loadDirectory()
 
     const std::string path{std::move(this->ui->lineEdit->text().toStdString())};
 
-    if (std::error_code code; std::filesystem::is_directory(path, code))
+    if (std::error_code code; fs::is_directory(path, code))
     {
         this->ui->listWidget->clear();
 
-        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(path))
+        for (const fs::directory_entry& entry : fs::directory_iterator(path)) // Will crash when opening folder with root permission; add error code parameter and handle
         {
             if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
 
@@ -117,7 +121,7 @@ bool MainWindow::loadDirectory()
     else
     {
         QErrorMessage errorMessage{this};
-        errorMessage.showMessage(QString::fromStdString(std::format("Error reading directory {}: {}", path, code.message())));
+        errorMessage.showMessage(tr("Error reading directory ") + path.c_str() + ": " + tr(code.message().c_str()));
         errorMessage.exec();
 
         return false;
@@ -126,7 +130,7 @@ bool MainWindow::loadDirectory()
 
 void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
-    if (const std::string path{std::move(this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString())}; std::filesystem::is_directory(path))
+    if (const std::string path{std::move(this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString())}; fs::is_directory(path)) // Add error code parameter and handle
         this->setCurrentDir(QString::fromStdString(path));
 }
 
@@ -190,4 +194,28 @@ void MainWindow::onUpButtonClick()
         std::stack<QString>{}.swap(this->nextDirs);
         this->checkButtonsEnabled();
     }
+}
+
+void MainWindow::onDeleteFileOrFolderAction() // Add multi-select delete
+{
+    if (const fs::path path{this->currentDir.toStdString() + "/" + this->ui->listWidget->currentItem()->text().toStdString()}; fs::exists(path)) // Add error code parameter and handle
+    {
+        QMessageBox messageBox{this};
+        messageBox.setText(tr("Permanently Delete File/Folder"));
+        messageBox.setInformativeText(tr("This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?"));
+        messageBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+
+        if (messageBox.exec() == QMessageBox::No) return;
+
+        if (fs::is_directory(path)) // Add error code parameter and handle
+        {
+            fs::remove_all(path); // Add error code parameter and handle
+        }
+        else
+        {
+            fs::remove(path); // Add error code parameter and handle
+        }
+    }
+
+    this->loadDirectory();
 }

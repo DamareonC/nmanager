@@ -43,4 +43,5 @@ private slots:
     void onPrevButtonClick();
     void onReloadButtonClick();
     void onUpButtonClick();
+    void onDeleteFileOrFolderAction();
 };
