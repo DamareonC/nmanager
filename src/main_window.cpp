@@ -16,7 +16,7 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->addNewFileAction = this->menu->addAction(tr("Add New File"));
     this->addNewFolderAction = this->menu->addAction(tr("Add New Folder"));
     this->moveToTrashAction = this->menu->addAction(tr("Move to Trash"));
-    this->deleteFileOrFolderAction = this->menu->addAction(tr("Delete File or Folder"));
+    this->deleteFileOrFolderAction = this->menu->addAction(tr("Permanently Delete"));
     this->menu->addSeparator();
     this->showHiddenFilesAction = this->menu->addAction(tr("Show Hidden Files"));
     this->showHiddenFilesAction->setCheckable(true);
@@ -198,6 +198,8 @@ void MainWindow::onUpButtonClick()
 
 void MainWindow::onDeleteFileOrFolderAction() // Add multi-select delete
 {
+    if (this->ui->listWidget->currentItem() == nullptr) return;
+
     if (const fs::path path{this->currentDir.toStdString() + "/" + this->ui->listWidget->currentItem()->text().toStdString()}; fs::exists(path)) // Add error code parameter and handle
     {
         QMessageBox messageBox{this};
