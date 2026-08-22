@@ -2,8 +2,10 @@
 #include "./ui_main_window.h"
 
 #include <filesystem>
+#include <fstream>
 
 #include <QErrorMessage>
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QResizeEvent>
 
@@ -44,6 +46,8 @@ void MainWindow::checkButtonsEnabled() const
 
 void MainWindow::connectActions()
 {
+    connect(this->addNewFileAction, &QAction::triggered, this, &MainWindow::onAddNewFileAction);
+    connect(this->addNewFolderAction, &QAction::triggered, this, &MainWindow::onAddNewFolderAction);
     connect(this->deleteFileOrFolderAction, &QAction::triggered, this, &MainWindow::onDeleteFileOrFolderAction);
     connect(this->showHiddenFilesAction, &QAction::triggered, this, [this] { this->loadDirectory(); });
 }
@@ -193,6 +197,37 @@ void MainWindow::onUpButtonClick()
         this->prevDirs.emplace(std::move(oldDir));
         std::stack<QString>{}.swap(this->nextDirs);
         this->checkButtonsEnabled();
+    }
+}
+
+void MainWindow::onAddNewFileAction()
+{
+    bool ok;
+
+    if (const QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty()) // Handle false ok case
+    {
+        const fs::path path{this->currentDir.toStdString() + "/" + input.toStdString()};
+
+        if (fs::exists(path)) return; // Handle when file already exists, ask to overwrite
+
+        if (std::ofstream file{path}; file.is_open()) // Handle when file is not created/opened
+        {
+            file.close();
+            this->loadDirectory();
+        }
+    }
+}
+
+void MainWindow::onAddNewFolderAction()
+{
+    bool ok;
+
+    if (const QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty()) // Handle false ok case
+    {
+        if (fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString())) // Add error code parameter and handle
+        {
+            this->loadDirectory();
+        }
     }
 }
 
