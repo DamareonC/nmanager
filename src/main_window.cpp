@@ -25,10 +25,10 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->showHiddenFilesAction->setChecked(true);
     this->ui->menuButton->setMenu(this->menu.get());
 
+    this->loadDirectory();
     this->checkButtonsEnabled();
     this->connectWidgets();
     this->connectActions();
-    this->loadDirectory();
 }
 
 MainWindow::~MainWindow()
@@ -63,7 +63,7 @@ void MainWindow::connectWidgets() const
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
 }
 
-void MainWindow::setCurrentDir(const QString& path)
+void MainWindow::setCurrentDir(QString&& path)
 {
     this->ui->lineEdit->setText(path);
 
@@ -101,41 +101,73 @@ void MainWindow::resizeEvent(QResizeEvent* const event)
     this->ui->layoutWidget->resize(event->size());
 }
 
+void MainWindow::showErrorMessage(const char* message, std::string&& entry, std::string&& what)
+{
+    QErrorMessage errorMessage{this};
+    errorMessage.showMessage(tr(message) + entry.c_str() + ": " + tr(what.c_str()));
+    errorMessage.exec();
+}
+
+void MainWindow::showErrorMessage(const char* message, QString&& input)
+{
+    QErrorMessage errorMessage{this};
+    errorMessage.showMessage(tr(message) + input);
+    errorMessage.exec();
+}
+
 bool MainWindow::loadDirectory()
 {
     this->stripSlashes();
 
-    const std::string path{std::move(this->ui->lineEdit->text().toStdString())};
+    std::string path{this->ui->lineEdit->text().toStdString()};
 
-    if (std::error_code code; fs::is_directory(path, code))
+    if (std::error_code code{}; fs::is_directory(path, code))
     {
         this->ui->listWidget->clear();
 
-        for (const fs::directory_entry& entry : fs::directory_iterator(path)) // Will crash when opening folder with root permission; add error code parameter and handle
+        try
         {
-            if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
+            for (const fs::directory_entry& entry : fs::directory_iterator{path})
+            {
+                if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
 
-            this->ui->listWidget->addItem(entry.path().filename().c_str());
+                this->ui->listWidget->addItem(entry.path().filename().c_str());
+            }
+        }
+        catch (const std::exception& e)
+        {
+            this->showErrorMessage("Error reading directory ", std::move(path), e.what());
+            return false;
         }
 
         this->currentDir = this->ui->lineEdit->text();
-
         return true;
     }
     else
     {
-        QErrorMessage errorMessage{this};
-        errorMessage.showMessage(tr("Error reading directory ") + path.c_str() + ": " + tr(code.message().c_str()));
-        errorMessage.exec();
-
+        this->showErrorMessage("Error reading directory ", std::move(path), code.message());
         return false;
     }
 }
 
+bool MainWindow::showWarningMessage(const char* title, const char* message)
+{
+    QMessageBox messageBox{this};
+    messageBox.setText(tr(title));
+    messageBox.setInformativeText(tr(message));
+    messageBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+
+    return messageBox.exec() == QMessageBox::No;
+}
+
 void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
-    if (const std::string path{std::move(this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString())}; fs::is_directory(path)) // Add error code parameter and handle
+    std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
+
+    if (std::error_code code; fs::is_directory(path, code))
         this->setCurrentDir(QString::fromStdString(path));
+    else if (code.value() != 0)
+        this->showErrorMessage("Error reading folder ", std::move(path), code.message());
 }
 
 void MainWindow::onHomeButtonClick()
@@ -202,57 +234,86 @@ void MainWindow::onUpButtonClick()
 
 void MainWindow::onAddNewFileAction()
 {
-    bool ok;
+    bool ok{};
 
-    if (const QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty()) // Handle false ok case
+    if (QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty())
     {
         const fs::path path{this->currentDir.toStdString() + "/" + input.toStdString()};
 
-        if (fs::exists(path)) return; // Handle when file already exists, ask to overwrite
+        if (std::error_code code; fs::exists(path, code))
+        {
+            if (this->showWarningMessage("Overwrite Existing File?", "This will overwrite the file, and thus cannot be undone. Are you sure you want to continue?")) return;
+        }
+        else if (code.value() != 0)
+        {
+            this->showErrorMessage("Error reading path ", path.string(), code.message());
+            return;
+        }
 
-        if (std::ofstream file{path}; file.is_open()) // Handle when file is not created/opened
+        if (std::ofstream file{path}; file.is_open())
         {
             file.close();
             this->loadDirectory();
         }
+        else
+        {
+            this->showErrorMessage("Error creating file ", std::move(input));
+        }
+    }
+    else
+    {
+        this->showErrorMessage("Could not read entered value ", std::move(input));
     }
 }
 
 void MainWindow::onAddNewFolderAction()
 {
-    bool ok;
+    bool ok{};
 
-    if (const QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty()) // Handle false ok case
-    {
-        if (fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString())) // Add error code parameter and handle
-        {
+    if (QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty())
+        if (std::error_code code; fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString(), code))
             this->loadDirectory();
-        }
-    }
+        else
+            this->showErrorMessage("Error creating folder ", input.toStdString(), code.message());
+    else
+        this->showErrorMessage("Could not read entered value ", std::move(input));
 }
 
 void MainWindow::onDeleteFileOrFolderAction() // Add multi-select delete
 {
     if (this->ui->listWidget->currentItem() == nullptr) return;
 
-    if (const fs::path path{this->currentDir.toStdString() + "/" + this->ui->listWidget->currentItem()->text().toStdString()}; fs::exists(path)) // Add error code parameter and handle
+    std::error_code code{};
+
+    if (const fs::path path{(this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + this->ui->listWidget->currentItem()->text().toStdString()}; fs::exists(path, code))
     {
-        QMessageBox messageBox{this};
-        messageBox.setText(tr("Permanently Delete File/Folder"));
-        messageBox.setInformativeText(tr("This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?"));
-        messageBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        if (this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?")) return;
 
-        if (messageBox.exec() == QMessageBox::No) return;
-
-        if (fs::is_directory(path)) // Add error code parameter and handle
+        if (fs::is_directory(path, code))
         {
-            fs::remove_all(path); // Add error code parameter and handle
+            if (fs::remove_all(path, code) == static_cast<std::uintmax_t>(-1))
+                this->showErrorMessage("Error deleting folder ", path.string(), code.message());
         }
-        else
+        else if (fs::is_regular_file(path, code))
         {
-            fs::remove(path); // Add error code parameter and handle
+            if (!fs::remove(path, code))
+                this->showErrorMessage("Error deleting file ", path.string(), code.message());
+        }
+        else if (code.value() != 0)
+        {
+            this->showErrorMessage("Error reading path ", path.string(), code.message());
         }
     }
+    else if (code.value() != 0)
+    {
+        this->showErrorMessage("Error reading path ", path.string(), code.message());
+    }
+    else
+    {
+        this->showErrorMessage("Error reading path ", path.string(), "Path does not exist.");
+    }
+
+    if (code.value() != 0) return;
 
     this->loadDirectory();
 }

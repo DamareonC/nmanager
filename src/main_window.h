@@ -29,13 +29,16 @@ private:
     QAction* deleteFileOrFolderAction;
     QAction* showHiddenFilesAction;
 
+    bool loadDirectory();
+    bool showWarningMessage(const char* title, const char* message);
     void checkButtonsEnabled() const;
     void connectActions();
     void connectWidgets() const;
-    void setCurrentDir(const QString& path);
+    void setCurrentDir(QString&& path);
+    void showErrorMessage(const char* message, std::string&& entry, std::string&& what);
+    void showErrorMessage(const char* message, QString&& input);
     void stripSlashes() const;
 private slots:
-    bool loadDirectory();
     void onEntryActivate(const QListWidgetItem* item);
     void onHomeButtonClick();
     void onLineEditReturned();
