@@ -67,7 +67,7 @@ void MainWindow::setCurrentDir(QString&& path)
 {
     this->ui->lineEdit->setText(path);
 
-    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    if (QString oldDir{this->currentDir}; this->loadDirectory() && oldDir != this->currentDir)
     {
         this->prevDirs.emplace(std::move(oldDir));
         std::stack<QString>{}.swap(this->nextDirs);
@@ -75,25 +75,25 @@ void MainWindow::setCurrentDir(QString&& path)
     }
 }
 
-void MainWindow::stripSlashes() const // Still need to fix issue with multiple non-trailing slashes
+void MainWindow::stripSlashes() const
 {
-    const QStringView path{this->ui->lineEdit->text()};
-    qsizetype count{0};
+    const QString path{this->ui->lineEdit->text()};
+    QList tokens{path.split('/')};
+    QString newPath{};
 
-    if (path.count('/') == path.length())
+    tokens.removeAll("");
+
+    if (tokens.empty())
     {
-        this->ui->lineEdit->setText("/");
-        return;
+        newPath = '/';
+    }
+    else
+    {
+        for (const QString& token : tokens)
+            newPath.append("/").append(token);
     }
 
-    for (QChar iter : std::views::reverse(path))
-    {
-        if (iter != '/') break;
-        count++;
-    }
-
-    if (count == 0) return;
-    this->ui->lineEdit->setText(this->ui->lineEdit->text().chopped(count));
+    this->ui->lineEdit->setText(newPath);
 }
 
 void MainWindow::resizeEvent(QResizeEvent* const event)
