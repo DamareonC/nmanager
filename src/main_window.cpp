@@ -4,10 +4,12 @@
 #include <filesystem>
 #include <fstream>
 
+#include <QDesktopServices>
 #include <QErrorMessage>
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QResizeEvent>
+#include <QUrl>
 
 namespace fs = std::filesystem;
 
@@ -160,8 +162,10 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
     std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
 
-    if (std::error_code code{}; fs::is_directory(path, code)) // Still need to add file opening/executing functionality
+    if (std::error_code code{}; fs::is_directory(path, code))
         this->setCurrentDir(QString::fromStdString(path));
+    else if (code.value() == 0 && fs::is_regular_file(path, code))
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path.c_str()));
     else if (code.value() != 0)
         this->showErrorMessage("Error reading folder ", std::move(path), code.message());
 }
@@ -287,7 +291,7 @@ void MainWindow::onDeleteFileOrFolderAction()
 {
     if (this->ui->listWidget->currentItem() == nullptr || this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?")) return;
 
-    QList list{this->ui->listWidget->selectedItems()};
+    const QList list{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
     std::error_code code{};
 
