@@ -22,11 +22,11 @@ private:
     Ui::MainWindow* const ui;
     QString currentDir;
     std::stack<QString> prevDirs, nextDirs;
-    std::unique_ptr<QMenu> menu;
-    QAction* addNewFileAction;
-    QAction* addNewFolderAction;
-    QAction* moveToTrashAction;
-    QAction* deleteFileOrFolderAction;
+    const std::unique_ptr<QMenu> menu;
+    const QAction* addNewFileAction;
+    const QAction* addNewFolderAction;
+    const QAction* moveToTrashAction;
+    const QAction* deleteFileOrFolderAction;
     QAction* showHiddenFilesAction;
 
     bool loadDirectory();
