@@ -36,7 +36,7 @@ private:
     void connectWidgets() const;
     void setCurrentDir(QString&& path);
     void showErrorMessage(const char* message, std::string&& entry, std::string&& what);
-    void showErrorMessage(const char* message, QString&& input);
+    void showErrorMessage(const char* message);
     void stripSlashes() const;
 private slots:
     void onEntryActivate(const QListWidgetItem* item);

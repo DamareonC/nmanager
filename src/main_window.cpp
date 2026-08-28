@@ -104,10 +104,10 @@ void MainWindow::showErrorMessage(const char* message, std::string&& entry, std:
     errorMessage.exec();
 }
 
-void MainWindow::showErrorMessage(const char* message, QString&& input)
+void MainWindow::showErrorMessage(const char* message)
 {
     QErrorMessage errorMessage{this};
-    errorMessage.showMessage(tr(message) + input);
+    errorMessage.showMessage(tr(message));
     errorMessage.exec();
 }
 
@@ -232,8 +232,14 @@ void MainWindow::onAddNewFileAction()
 {
     bool ok{};
 
-    if (QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty())
+    if (const QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)}; ok)
     {
+        if (input.isEmpty())
+        {
+            this->showErrorMessage("File name cannot be empty.");
+            return;
+        }
+
         const fs::path path{this->currentDir.toStdString() + "/" + input.toStdString()};
 
         if (std::error_code code{}; fs::exists(path, code))
@@ -253,12 +259,8 @@ void MainWindow::onAddNewFileAction()
         }
         else
         {
-            this->showErrorMessage("Error creating file ", std::move(input));
+            this->showErrorMessage("Error creating file.");
         }
-    }
-    else
-    {
-        this->showErrorMessage("Could not read entered value ", std::move(input));
     }
 }
 
@@ -266,13 +268,19 @@ void MainWindow::onAddNewFolderAction()
 {
     bool ok{};
 
-    if (QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "", &ok)}; ok && !input.isEmpty())
+    if (const QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "", &ok)}; ok)
+    {
+        if (input.isEmpty())
+        {
+            this->showErrorMessage("Folder name cannot be empty.");
+            return;
+        }
+
         if (std::error_code code{}; fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString(), code))
             this->loadDirectory();
         else
             this->showErrorMessage("Error creating folder ", input.toStdString(), code.message());
-    else
-        this->showErrorMessage("Could not read entered value ", std::move(input));
+    }
 }
 
 void MainWindow::onDeleteFileOrFolderAction()
