@@ -12,6 +12,7 @@ So far, NManager has only been built and tested on Linux.
 * Build system (Make or Ninja; Ninja is used in provided presets)
 * CMake (3.16 or later)
 * Qt6 (on Linux, install via your distro's package manager; the package will be named `qt6-base` or similar)
+* GIO/GLib (should be pre-installed on most Linux distros; if not, look for the package `glib`, `glib2`, or similar)
 * Git
 
 ### Building and Running

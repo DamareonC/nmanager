@@ -27,15 +27,14 @@ private:
     const QAction* addNewFolderAction;
     const QAction* moveToTrashAction;
     const QAction* deleteFileOrFolderAction;
-    QAction* showHiddenFilesAction;
+    const QAction* showHiddenFilesAction;
 
     bool loadDirectory();
     bool showWarningMessage(const char* title, const char* message);
     void checkButtonsEnabled() const;
-    void connectActions();
-    void connectWidgets() const;
-    void setCurrentDir(QString&& path);
-    void showErrorMessage(const char* message, std::string&& entry, std::string&& what);
+    void connectWidgets();
+    void setCurrentDir(const QString& path);
+    void showErrorMessage(const char* message, const std::string& entry, const std::string& what);
     void showErrorMessage(const char* message);
     void stripSlashes() const;
 private slots:
@@ -48,5 +47,6 @@ private slots:
     void onUpButtonClick();
     void onAddNewFileAction();
     void onAddNewFolderAction();
+    void onMoveToTrashAction();
     void onDeleteFileOrFolderAction();
 };

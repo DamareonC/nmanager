@@ -6,6 +6,7 @@
 
 #include <QDesktopServices>
 #include <QErrorMessage>
+#include <QFile>
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QResizeEvent>
@@ -17,20 +18,22 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
 {
     this->ui->setupUi(this);
     this->ui->lineEdit->setText(std::getenv("HOME"));
+    this->ui->menuButton->setMenu(this->menu.get());
+
     this->addNewFileAction = this->menu->addAction(tr("Add New File"));
     this->addNewFolderAction = this->menu->addAction(tr("Add New Folder"));
     this->moveToTrashAction = this->menu->addAction(tr("Move to Trash"));
     this->deleteFileOrFolderAction = this->menu->addAction(tr("Permanently Delete"));
     this->menu->addSeparator();
-    this->showHiddenFilesAction = this->menu->addAction(tr("Show Hidden Files"));
-    this->showHiddenFilesAction->setCheckable(true);
-    this->showHiddenFilesAction->setChecked(true);
-    this->ui->menuButton->setMenu(this->menu.get());
+
+    QAction* const action{this->menu->addAction(tr("Show Hidden Files"))};
+    action->setCheckable(true);
+    action->setChecked(true);
+    this->showHiddenFilesAction = action;
 
     this->loadDirectory();
     this->checkButtonsEnabled();
     this->connectWidgets();
-    this->connectActions();
 }
 
 MainWindow::~MainWindow()
@@ -46,30 +49,27 @@ void MainWindow::checkButtonsEnabled() const
     this->ui->upButton->setEnabled(this->currentDir != "/");
 }
 
-void MainWindow::connectActions()
+void MainWindow::connectWidgets()
 {
-    connect(this->addNewFileAction, &QAction::triggered, this, &MainWindow::onAddNewFileAction);
-    connect(this->addNewFolderAction, &QAction::triggered, this, &MainWindow::onAddNewFolderAction);
-    connect(this->deleteFileOrFolderAction, &QAction::triggered, this, &MainWindow::onDeleteFileOrFolderAction);
-    connect(this->showHiddenFilesAction, &QAction::triggered, this, [this] { this->loadDirectory(); });
-}
-
-void MainWindow::connectWidgets() const
-{
+    connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
     connect(this->ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::onLineEditReturned);
     connect(this->ui->listWidget, &QListWidget::itemActivated, this, &MainWindow::onEntryActivate);
-    connect(this->ui->homeButton, &QPushButton::clicked, this, &MainWindow::onHomeButtonClick);
     connect(this->ui->nextButton, &QPushButton::clicked, this, &MainWindow::onNextButtonClick);
     connect(this->ui->prevButton, &QPushButton::clicked, this, &MainWindow::onPrevButtonClick);
     connect(this->ui->reloadButton, &QPushButton::clicked, this, &MainWindow::onReloadButtonClick);
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
+    connect(this->addNewFileAction, &QAction::triggered, this, &MainWindow::onAddNewFileAction);
+    connect(this->addNewFolderAction, &QAction::triggered, this, &MainWindow::onAddNewFolderAction);
+    connect(this->moveToTrashAction, &QAction::triggered, this, &MainWindow::onMoveToTrashAction);
+    connect(this->deleteFileOrFolderAction, &QAction::triggered, this, &MainWindow::onDeleteFileOrFolderAction);
+    connect(this->showHiddenFilesAction, &QAction::triggered, this, [this] { this->loadDirectory(); });
 }
 
-void MainWindow::setCurrentDir(QString&& path)
+void MainWindow::setCurrentDir(const QString& path)
 {
     this->ui->lineEdit->setText(path);
 
-    if (QString oldDir{this->currentDir}; this->loadDirectory() && oldDir != this->currentDir)
+    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory() && oldDir != this->currentDir)
     {
         this->prevDirs.emplace(std::move(oldDir));
         std::stack<QString>{}.swap(this->nextDirs);
@@ -99,7 +99,7 @@ void MainWindow::resizeEvent(QResizeEvent* const event)
     this->ui->layoutWidget->resize(event->size());
 }
 
-void MainWindow::showErrorMessage(const char* message, std::string&& entry, std::string&& what)
+void MainWindow::showErrorMessage(const char* message, const std::string& entry, const std::string& what)
 {
     QErrorMessage errorMessage{this};
     errorMessage.showMessage(tr(message) + entry.c_str() + ": " + tr(what.c_str()));
@@ -134,7 +134,7 @@ bool MainWindow::loadDirectory()
         }
         catch (const std::exception& e)
         {
-            this->showErrorMessage("Error reading directory ", std::move(path), e.what());
+            this->showErrorMessage("Error reading directory ", path, e.what());
             return false;
         }
 
@@ -143,7 +143,7 @@ bool MainWindow::loadDirectory()
     }
     else
     {
-        this->showErrorMessage("Error reading directory ", std::move(path), code.message());
+        this->showErrorMessage("Error reading directory ", path, code.message());
         return false;
     }
 }
@@ -167,7 +167,7 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
     else if (code.value() == 0 && fs::is_regular_file(path, code))
         QDesktopServices::openUrl(QUrl::fromLocalFile(path.c_str()));
     else if (code.value() != 0)
-        this->showErrorMessage("Error reading folder ", std::move(path), code.message());
+        this->showErrorMessage("Error reading folder ", path, code.message());
 }
 
 void MainWindow::onHomeButtonClick()
@@ -184,7 +184,7 @@ void MainWindow::onNextButtonClick()
 {
     this->ui->lineEdit->setText(this->nextDirs.top());
 
-    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory())
     {
         this->nextDirs.pop();
         this->prevDirs.emplace(std::move(oldDir));
@@ -196,7 +196,7 @@ void MainWindow::onPrevButtonClick()
 {
     this->ui->lineEdit->setText(this->prevDirs.top());
 
-    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory())
     {
         this->prevDirs.pop();
         this->nextDirs.emplace(std::move(oldDir));
@@ -224,7 +224,7 @@ void MainWindow::onUpButtonClick()
         this->ui->lineEdit->setText(this->currentDir.sliced(0, lastSlashIndex));
     }
 
-    if (QString oldDir{this->currentDir}; this->loadDirectory())
+    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory())
     {
         this->prevDirs.emplace(std::move(oldDir));
         std::stack<QString>{}.swap(this->nextDirs);
@@ -287,17 +287,53 @@ void MainWindow::onAddNewFolderAction()
     }
 }
 
+void MainWindow::onMoveToTrashAction()
+{
+    if (!QFile::supportsMoveToTrash())
+        this->showErrorMessage("Cannot use trash folder: Operating system not supported");
+
+    const QList selectedItems{this->ui->listWidget->selectedItems()};
+    QList<fs::path> paths{};
+    std::error_code code{};
+
+    paths.reserve(selectedItems.size());
+
+    for (const QListWidgetItem* const item : selectedItems)
+        paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
+
+    for (const fs::path& path : paths)
+    {
+        if (fs::exists(path, code))
+        {
+            if (!QFile::moveToTrash(path.c_str()))
+            {
+                this->showErrorMessage("Could not move to trash");
+            }
+        }
+        else if (code.value() != 0)
+        {
+            this->showErrorMessage("Error reading path ", path.string(), code.message());
+        }
+        else
+        {
+            this->showErrorMessage("Error reading path ", path.string(), "Path does not exist.");
+        }
+    }
+
+    this->loadDirectory();
+}
+
 void MainWindow::onDeleteFileOrFolderAction()
 {
     if (this->ui->listWidget->currentItem() == nullptr || this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?")) return;
 
-    const QList list{this->ui->listWidget->selectedItems()};
+    const QList selectedItems{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
     std::error_code code{};
 
-    paths.reserve(list.size());
+    paths.reserve(selectedItems.size());
 
-    for (const QListWidgetItem* const item : list)
+    for (const QListWidgetItem* const item : selectedItems)
         paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
 
     for (const fs::path& path : paths)
@@ -309,7 +345,7 @@ void MainWindow::onDeleteFileOrFolderAction()
                 if (fs::remove_all(path, code) == static_cast<std::uintmax_t>(-1))
                     this->showErrorMessage("Error deleting folder ", path.string(), code.message());
             }
-            else if (fs::is_regular_file(path, code))
+            else if (code.value() == 0 && fs::is_regular_file(path, code))
             {
                 if (!fs::remove(path, code))
                     this->showErrorMessage("Error deleting file ", path.string(), code.message());
