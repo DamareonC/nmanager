@@ -29,6 +29,8 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->deleteFileOrFolderAction = this->menu->addAction(tr("Permanently Delete"));
     this->menu->addSeparator();
     this->showHiddenFilesAction = this->menu->addAction(tr("Show Hidden Files"));
+    this->showHiddenFilesAction->setCheckable(true);
+    this->showHiddenFilesAction->setChecked(true);
 
     this->loadDirectory();
     this->checkButtonsEnabled();
