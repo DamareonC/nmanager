@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 4.1)
 
 project(nmanager
     LANGUAGES CXX
@@ -21,10 +21,11 @@ set(PROJECT_SOURCES
 )
 
 find_package(Qt6 COMPONENTS Widgets REQUIRED)
+cmake_pkg_config(IMPORT gio-qt6 REQUIRED NAME GioQt6)
 
 qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${PROJECT_SOURCES})
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Qt::Widgets)
+target_link_libraries(${PROJECT_NAME} PRIVATE Qt::Widgets PkgConfig::GioQt6)
 
 include(GNUInstallDirs)
 include(CPack)

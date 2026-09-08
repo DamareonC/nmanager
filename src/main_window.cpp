@@ -11,6 +11,9 @@
 #include <QMessageBox>
 #include <QResizeEvent>
 #include <QUrl>
+#include <gio-qt/dgiofile.h>
+#include <gio-qt/dgiofileinfo.h>
+#include <gio-qt/dgiofileiterator.h>
 
 namespace fs = std::filesystem;
 
@@ -25,11 +28,7 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->moveToTrashAction = this->menu->addAction(tr("Move to Trash"));
     this->deleteFileOrFolderAction = this->menu->addAction(tr("Permanently Delete"));
     this->menu->addSeparator();
-
-    QAction* const action{this->menu->addAction(tr("Show Hidden Files"))};
-    action->setCheckable(true);
-    action->setChecked(true);
-    this->showHiddenFilesAction = action;
+    this->showHiddenFilesAction = this->menu->addAction(tr("Show Hidden Files"));
 
     this->loadDirectory();
     this->checkButtonsEnabled();
@@ -43,10 +42,14 @@ MainWindow::~MainWindow()
 
 void MainWindow::checkButtonsEnabled() const
 {
-    this->ui->homeButton->setEnabled(this->currentDir != std::getenv("HOME"));
     this->ui->prevButton->setEnabled(!this->prevDirs.empty());
     this->ui->nextButton->setEnabled(!this->nextDirs.empty());
     this->ui->upButton->setEnabled(this->currentDir != "/");
+    this->ui->homeButton->setEnabled(this->currentDir != std::getenv("HOME"));
+    this->ui->trashButton->setEnabled(this->currentDir != "trash:///");
+    this->addNewFileAction->setEnabled(this->currentDir != "trash:///");
+    this->addNewFolderAction->setEnabled(this->currentDir != "trash:///");
+    this->moveToTrashAction->setEnabled(this->currentDir != "trash:///");
 }
 
 void MainWindow::connectWidgets()
@@ -58,6 +61,7 @@ void MainWindow::connectWidgets()
     connect(this->ui->prevButton, &QPushButton::clicked, this, &MainWindow::onPrevButtonClick);
     connect(this->ui->reloadButton, &QPushButton::clicked, this, &MainWindow::onReloadButtonClick);
     connect(this->ui->upButton, &QPushButton::clicked, this, &MainWindow::onUpButtonClick);
+    connect(this->ui->trashButton, &QPushButton::clicked, this, &MainWindow::onTrashButtonClick);
     connect(this->addNewFileAction, &QAction::triggered, this, &MainWindow::onAddNewFileAction);
     connect(this->addNewFolderAction, &QAction::triggered, this, &MainWindow::onAddNewFolderAction);
     connect(this->moveToTrashAction, &QAction::triggered, this, &MainWindow::onMoveToTrashAction);
@@ -86,10 +90,20 @@ void MainWindow::stripSlashes() const
     tokens.removeAll("");
 
     if (tokens.empty())
+    {
         newPath = '/';
+    }
     else
+    {
+        if (tokens.first() == "trash:")
+        {
+            newPath.append("trash:///");
+            tokens.removeFirst();
+        }
+
         for (const QString& token : tokens)
-            newPath.append("/").append(token);
+            newPath.append(newPath == "trash:///" ? "" : "/").append(token);
+    }
 
     this->ui->lineEdit->setText(newPath);
 }
@@ -117,34 +131,65 @@ bool MainWindow::loadDirectory()
 {
     this->stripSlashes();
 
-    std::string path{this->ui->lineEdit->text().toStdString()};
-
-    if (std::error_code code{}; fs::is_directory(path, code))
+    if (this->ui->lineEdit->text().startsWith("trash:///"))
     {
-        this->ui->listWidget->clear();
+        DGioFile* const uri{DGioFile::createFromUri(this->ui->lineEdit->text())};
+        const QExplicitlySharedDataPointer<DGioFileIterator> iterator{uri->createFileIterator("standard::*")};
+        QExplicitlySharedDataPointer<const DGioFileInfo> fileInfo{};
 
-        try
+        if (uri && iterator)
         {
-            for (const fs::directory_entry& entry : fs::directory_iterator{path})
+            this->ui->listWidget->clear();
+
+            while ((fileInfo = iterator->nextFile()).constData() != nullptr)
             {
-                if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
+                if (const QString filename{fileInfo->displayName()}; !filename.isEmpty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
 
-                this->ui->listWidget->addItem(entry.path().filename().c_str());
+                this->ui->listWidget->addItem(fileInfo->displayName());
             }
+
+            this->currentDir = uri->uri();
         }
-        catch (const std::exception& e)
+        else
         {
-            this->showErrorMessage("Error reading directory ", path, e.what());
+            this->showErrorMessage("Error loading trash folder.");
             return false;
         }
 
-        this->currentDir = this->ui->lineEdit->text();
+        delete uri;
         return true;
     }
     else
     {
-        this->showErrorMessage("Error reading directory ", path, code.message());
-        return false;
+        const std::string path{this->ui->lineEdit->text().toStdString()};
+
+        if (std::error_code code{}; fs::is_directory(path, code))
+        {
+            this->ui->listWidget->clear();
+
+            try
+            {
+                for (const fs::directory_entry& entry : fs::directory_iterator{path})
+                {
+                    if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
+
+                    this->ui->listWidget->addItem(entry.path().filename().c_str());
+                }
+            }
+            catch (const std::exception& e)
+            {
+                this->showErrorMessage("Error reading directory ", path, e.what());
+                return false;
+            }
+
+            this->currentDir = this->ui->lineEdit->text();
+            return true;
+        }
+        else
+        {
+            this->showErrorMessage("Error reading directory ", path, code.message());
+            return false;
+        }
     }
 }
 
@@ -160,14 +205,41 @@ bool MainWindow::showWarningMessage(const char* title, const char* message)
 
 void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
-    std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
+    if (this->ui->lineEdit->text().startsWith("trash:///"))
+    {
+        const QString path{this->currentDir + (this->currentDir == "trash:///" ? "" : "/") + item->text()};
+        DGioFile* const file{DGioFile::createFromUri(path)};
+        const QExplicitlySharedDataPointer<const DGioFileInfo> fileInfo{file->createFileInfo()};
 
-    if (std::error_code code{}; fs::is_directory(path, code))
-        this->setCurrentDir(QString::fromStdString(path));
-    else if (code.value() == 0 && fs::is_regular_file(path, code))
-        QDesktopServices::openUrl(QUrl::fromLocalFile(path.c_str()));
-    else if (code.value() != 0)
-        this->showErrorMessage("Error reading folder ", path, code.message());
+        if (file && fileInfo)
+        {
+            if (fileInfo->fileType() == DGioFileType::FILE_TYPE_DIRECTORY)
+            {
+                this->setCurrentDir(file->uri());
+            }
+            else if (fileInfo->fileType() == DGioFileType::FILE_TYPE_REGULAR)
+            {
+                // QDesktopServices::openUrl(QUrl::fromLocalFile(file->uri())); // Opening file in trash folder is apparently different, implementing later with file/folder restore
+            }
+        }
+        else
+        {
+            this->showErrorMessage("Error loading trash folder.");
+        }
+
+        delete file;
+    }
+    else
+    {
+        std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
+
+        if (std::error_code code{}; fs::is_directory(path, code))
+            this->setCurrentDir(QString::fromStdString(path));
+        else if (code.value() == 0 && fs::is_regular_file(path, code))
+            QDesktopServices::openUrl(QUrl::fromLocalFile(path.c_str()));
+        else if (code.value() != 0)
+            this->showErrorMessage("Error reading path ", path, code.message());
+    }
 }
 
 void MainWindow::onHomeButtonClick()
@@ -230,6 +302,11 @@ void MainWindow::onUpButtonClick()
         std::stack<QString>{}.swap(this->nextDirs);
         this->checkButtonsEnabled();
     }
+}
+
+void MainWindow::onTrashButtonClick()
+{
+    this->setCurrentDir("trash:///");
 }
 
 void MainWindow::onAddNewFileAction()
@@ -306,9 +383,7 @@ void MainWindow::onMoveToTrashAction()
         if (fs::exists(path, code))
         {
             if (!QFile::moveToTrash(path.c_str()))
-            {
                 this->showErrorMessage("Could not move to trash");
-            }
         }
         else if (code.value() != 0)
         {

@@ -23,11 +23,11 @@ private:
     QString currentDir;
     std::stack<QString> prevDirs, nextDirs;
     const std::unique_ptr<QMenu> menu;
-    const QAction* addNewFileAction;
-    const QAction* addNewFolderAction;
-    const QAction* moveToTrashAction;
-    const QAction* deleteFileOrFolderAction;
-    const QAction* showHiddenFilesAction;
+    QAction* addNewFileAction;
+    QAction* addNewFolderAction;
+    QAction* moveToTrashAction;
+    QAction* deleteFileOrFolderAction;
+    QAction* showHiddenFilesAction;
 
     bool loadDirectory();
     bool showWarningMessage(const char* title, const char* message);
@@ -45,6 +45,7 @@ private slots:
     void onPrevButtonClick();
     void onReloadButtonClick();
     void onUpButtonClick();
+    void onTrashButtonClick();
     void onAddNewFileAction();
     void onAddNewFolderAction();
     void onMoveToTrashAction();
