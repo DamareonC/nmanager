@@ -9,7 +9,7 @@ So far, NManager has only been built and tested on Linux.
 ### Requirements
 
 * C++20 compiler (GCC or Clang)
-* Build system (Make or Ninja; Ninja is used in provided presets)
+* Build system (Make or Ninja; Ninja Multi-Config is used in provided presets)
 * CMake (4.1 or later)
 * Qt6 (if not already installed, install the package named `qt6-base` or similar)
 * gio-qt (if not already installed, install the package `gio-qt`)
@@ -20,16 +20,12 @@ So far, NManager has only been built and tested on Linux.
 
 * Clone NManager: `git clone https://github.com/DamareonC/nmanager.git`
 * Move to NManager directory: `cd nmanager`
-* Generate build files: `cmake -B build`*
-* Build NManager: `cmake --build build`
-* Run NManager: `./build/nmanager`
-
-*Debug and Release presets are provided, and can be run with `cmake --preset debug` or `cmake --preset release` respectively
+* Generate build files: `cmake --preset ninja-mc`
+* Build NManager: `cmake --build build` (Debug build is default; pass in `--config Release` for Release build)
+* Run NManager: `./build/Debug/nmanager` or `./build/Release/nmanager`
 
 ### Installing
 
-NManager can be installed via `cmake --install build`* (may require root privileges). On Linux, NManager will be located at `/usr/local/bin/nmanager` by default.
+NManager can be installed via `cmake --install build --config Release --strip`* (may require root privileges). On Linux, NManager will be located at `/usr/local/bin/nmanager` by default (this can be changed with the `--prefix` flag, e.g. `--prefix /usr/bin`).
 
-If you wish to package NManager (e.g. as tar.gz, deb, rpm, AppImage and more) or create an installer script, run the `cpack` command in the `build`* directory.
-
-*If the Debug or Release presets was used, use `build/debug` or `build/release` (respectively) instead
+If you wish to package NManager (e.g. as tar.gz, deb, rpm, AppImage and more) or create an installer script, run the `cpack -C Release` command in the `build` directory.
