@@ -21,11 +21,11 @@ set(PROJECT_SOURCES
 )
 
 find_package(Qt6 COMPONENTS Widgets REQUIRED)
-cmake_pkg_config(IMPORT gio-qt6 REQUIRED NAME GioQt6)
+cmake_pkg_config(IMPORT giomm-2.4 REQUIRED NAME Giomm)
 
 qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${PROJECT_SOURCES})
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Qt::Widgets PkgConfig::GioQt6)
+target_link_libraries(${PROJECT_NAME} PRIVATE Qt::Widgets PkgConfig::Giomm)
 
 include(GNUInstallDirs)
 include(CPack)

@@ -1,5 +1,9 @@
-#include "main_window.h"
+// Giomm and GLibmm header files are put first due to confilcts with Qt
+
+#include <giomm.h>
+
 #include "./ui_main_window.h"
+#include "main_window.h"
 
 #include <filesystem>
 #include <fstream>
@@ -11,9 +15,6 @@
 #include <QMessageBox>
 #include <QResizeEvent>
 #include <QUrl>
-#include <gio-qt/dgiofile.h>
-#include <gio-qt/dgiofileinfo.h>
-#include <gio-qt/dgiofileiterator.h>
 
 namespace fs = std::filesystem;
 
@@ -32,6 +33,7 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->showHiddenFilesAction->setCheckable(true);
     this->showHiddenFilesAction->setChecked(true);
 
+    Gio::init();
     this->loadDirectory();
     this->checkButtonsEnabled();
     this->connectWidgets();
@@ -135,31 +137,27 @@ bool MainWindow::loadDirectory()
 
     if (this->ui->lineEdit->text().startsWith("trash:///"))
     {
-        DGioFile* const uri{DGioFile::createFromUri(this->ui->lineEdit->text())};
-        const QExplicitlySharedDataPointer<DGioFileIterator> iterator{uri->createFileIterator("standard::*")};
-        QExplicitlySharedDataPointer<const DGioFileInfo> fileInfo{};
+        const Glib::RefPtr<Gio::File> uri{Gio::File::create_for_uri(this->ui->lineEdit->text().toStdString())};
+        const Glib::RefPtr<Gio::FileEnumerator> iterator{uri->enumerate_children("standard::*")};
+        Glib::RefPtr<Gio::FileInfo> fileInfo{};
 
         if (uri && iterator)
         {
             this->ui->listWidget->clear();
 
-            while ((fileInfo = iterator->nextFile()).constData() != nullptr)
+            while ((fileInfo = iterator->next_file()).get() != nullptr)
             {
-                if (const QString filename{fileInfo->displayName()}; !filename.isEmpty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
-
-                this->ui->listWidget->addItem(fileInfo->displayName());
+                if (const std::string filename{fileInfo->get_display_name()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
+                this->ui->listWidget->addItem(fileInfo->get_display_name().c_str());
             }
 
-            this->currentDir = uri->uri();
+            this->currentDir = uri->get_uri().c_str();
+            return true;
         }
         else
         {
-            this->showErrorMessage("Error loading trash folder.");
             return false;
         }
-
-        delete uri;
-        return true;
     }
     else
     {
@@ -174,7 +172,6 @@ bool MainWindow::loadDirectory()
                 for (const fs::directory_entry& entry : fs::directory_iterator{path})
                 {
                     if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
-
                     this->ui->listWidget->addItem(entry.path().filename().c_str());
                 }
             }
@@ -210,16 +207,16 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
     if (this->ui->lineEdit->text().startsWith("trash:///"))
     {
         const QString path{this->currentDir + (this->currentDir == "trash:///" ? "" : "/") + item->text()};
-        DGioFile* const file{DGioFile::createFromUri(path)};
-        const QExplicitlySharedDataPointer<const DGioFileInfo> fileInfo{file->createFileInfo()};
+        const Glib::RefPtr<Gio::File> file{Gio::File::create_for_uri(path.toStdString())};
+        const Glib::RefPtr<const Gio::FileInfo> fileInfo{file->query_info()};
 
         if (file && fileInfo)
         {
-            if (fileInfo->fileType() == DGioFileType::FILE_TYPE_DIRECTORY)
+            if (fileInfo->get_file_type() == Gio::FILE_TYPE_DIRECTORY)
             {
-                this->setCurrentDir(file->uri());
+                this->setCurrentDir(file->get_uri().c_str());
             }
-            else if (fileInfo->fileType() == DGioFileType::FILE_TYPE_REGULAR)
+            else if (fileInfo->get_file_type() == Gio::FILE_TYPE_REGULAR)
             {
                 // QDesktopServices::openUrl(QUrl::fromLocalFile(file->uri())); // Opening file in trash folder is apparently different, implementing later with file/folder restore
             }
@@ -228,8 +225,6 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
         {
             this->showErrorMessage("Error loading trash folder.");
         }
-
-        delete file;
     }
     else
     {
