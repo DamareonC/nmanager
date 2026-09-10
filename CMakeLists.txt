@@ -16,6 +16,7 @@ set(CMAKE_AUTOUIC ON)
 set(PROJECT_SOURCES
     ${CMAKE_SOURCE_DIR}/src/main.cpp
     ${CMAKE_SOURCE_DIR}/src/main_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/main_window_slots.cpp
     ${CMAKE_SOURCE_DIR}/src/main_window.h
     ${CMAKE_SOURCE_DIR}/src/main_window.ui
 )
