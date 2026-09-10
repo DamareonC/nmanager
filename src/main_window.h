@@ -1,5 +1,6 @@
 #pragma once
 
+#include <qaction.h>
 #include <stack>
 
 #include <QListWidgetItem>
@@ -26,7 +27,8 @@ private:
     QAction* addNewFileAction;
     QAction* addNewFolderAction;
     QAction* moveToTrashAction;
-    QAction* deleteFileOrFolderAction;
+    QAction* restoreFromTrashAction;
+    const QAction* permanentlyDeleteAction;
     QAction* showHiddenFilesAction;
 
     bool loadDirectory();
@@ -49,5 +51,6 @@ private slots:
     void onAddNewFileAction();
     void onAddNewFolderAction();
     void onMoveToTrashAction();
-    void onDeleteFileOrFolderAction();
+    void onRestoreFromTrashAction();
+    void onPermanentlyDeleteAction();
 };

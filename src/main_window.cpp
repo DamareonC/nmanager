@@ -1,4 +1,4 @@
-// Giomm and GLibmm header files are put first due to confilcts with Qt
+// Giomm header file is put first due to confilcts with Qt
 
 #include <giomm.h>
 
@@ -27,7 +27,8 @@ MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::
     this->addNewFileAction = this->menu->addAction(tr("Add New File"));
     this->addNewFolderAction = this->menu->addAction(tr("Add New Folder"));
     this->moveToTrashAction = this->menu->addAction(tr("Move to Trash"));
-    this->deleteFileOrFolderAction = this->menu->addAction(tr("Permanently Delete"));
+    this->restoreFromTrashAction = this->menu->addAction(tr("Restore From Trash"));
+    this->permanentlyDeleteAction = this->menu->addAction(tr("Permanently Delete"));
     this->menu->addSeparator();
     this->showHiddenFilesAction = this->menu->addAction(tr("Show Hidden Files"));
     this->showHiddenFilesAction->setCheckable(true);
@@ -54,6 +55,11 @@ void MainWindow::checkButtonsEnabled() const
     this->addNewFileAction->setEnabled(this->currentDir != "trash:///");
     this->addNewFolderAction->setEnabled(this->currentDir != "trash:///");
     this->moveToTrashAction->setEnabled(this->currentDir != "trash:///");
+    this->restoreFromTrashAction->setEnabled(this->currentDir == "trash:///");
+    this->addNewFileAction->setVisible(this->currentDir != "trash:///");
+    this->addNewFolderAction->setVisible(this->currentDir != "trash:///");
+    this->moveToTrashAction->setVisible(this->currentDir != "trash:///");
+    this->restoreFromTrashAction->setVisible(this->currentDir == "trash:///");
 }
 
 void MainWindow::connectWidgets()
@@ -69,7 +75,8 @@ void MainWindow::connectWidgets()
     connect(this->addNewFileAction, &QAction::triggered, this, &MainWindow::onAddNewFileAction);
     connect(this->addNewFolderAction, &QAction::triggered, this, &MainWindow::onAddNewFolderAction);
     connect(this->moveToTrashAction, &QAction::triggered, this, &MainWindow::onMoveToTrashAction);
-    connect(this->deleteFileOrFolderAction, &QAction::triggered, this, &MainWindow::onDeleteFileOrFolderAction);
+    connect(this->restoreFromTrashAction, &QAction::triggered, this, &MainWindow::onRestoreFromTrashAction);
+    connect(this->permanentlyDeleteAction, &QAction::triggered, this, &MainWindow::onPermanentlyDeleteAction);
     connect(this->showHiddenFilesAction, &QAction::triggered, this, [this] { this->loadDirectory(); });
 }
 
@@ -137,11 +144,11 @@ bool MainWindow::loadDirectory()
 
     if (this->ui->lineEdit->text().startsWith("trash:///"))
     {
-        const Glib::RefPtr<Gio::File> uri{Gio::File::create_for_uri(this->ui->lineEdit->text().toStdString())};
-        const Glib::RefPtr<Gio::FileEnumerator> iterator{uri->enumerate_children("standard::*")};
-        Glib::RefPtr<Gio::FileInfo> fileInfo{};
+        const Glib::RefPtr<Gio::File> file{Gio::File::create_for_uri(this->ui->lineEdit->text().toStdString())};
+        const Glib::RefPtr<Gio::FileEnumerator> iterator{file->enumerate_children("standard::*")};
+        Glib::RefPtr<const Gio::FileInfo> fileInfo{};
 
-        if (uri && iterator)
+        if (file && iterator)
         {
             this->ui->listWidget->clear();
 
@@ -151,7 +158,7 @@ bool MainWindow::loadDirectory()
                 this->ui->listWidget->addItem(fileInfo->get_display_name().c_str());
             }
 
-            this->currentDir = uri->get_uri().c_str();
+            this->currentDir = file->get_uri().c_str();
             return true;
         }
         else
@@ -207,7 +214,7 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
     if (this->ui->lineEdit->text().startsWith("trash:///"))
     {
         const QString path{this->currentDir + (this->currentDir == "trash:///" ? "" : "/") + item->text()};
-        const Glib::RefPtr<Gio::File> file{Gio::File::create_for_uri(path.toStdString())};
+        const Glib::RefPtr<const Gio::File> file{Gio::File::create_for_uri(path.toStdString())};
         const Glib::RefPtr<const Gio::FileInfo> fileInfo{file->query_info()};
 
         if (file && fileInfo)
@@ -218,7 +225,7 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
             }
             else if (fileInfo->get_file_type() == Gio::FILE_TYPE_REGULAR)
             {
-                // QDesktopServices::openUrl(QUrl::fromLocalFile(file->uri())); // Opening file in trash folder is apparently different, implementing later with file/folder restore
+                // QDesktopServices::openUrl(QUrl::fromLocalFile(file->uri())); // Opening file in trash folder is apparently different, implementing later
             }
         }
         else
@@ -228,7 +235,7 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
     }
     else
     {
-        std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
+        const std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
 
         if (std::error_code code{}; fs::is_directory(path, code))
             this->setCurrentDir(QString::fromStdString(path));
@@ -395,7 +402,47 @@ void MainWindow::onMoveToTrashAction()
     this->loadDirectory();
 }
 
-void MainWindow::onDeleteFileOrFolderAction()
+void MainWindow::onRestoreFromTrashAction()
+{
+    const QList selectedItems{this->ui->listWidget->selectedItems()};
+    QList<fs::path> paths{};
+    Glib::RefPtr<Gio::File> trashedFile{};
+    Glib::RefPtr<const Gio::File> restoredFile{};
+    Glib::RefPtr<Gio::File> restoredParent{};
+    Glib::RefPtr<const Gio::FileInfo> fileInfo{};
+    std::string originalPath;
+
+    paths.reserve(selectedItems.size());
+
+    for (const QListWidgetItem* const item : selectedItems)
+        paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") + item->text().toStdString());
+
+    for (const fs::path& path : paths)
+    {
+        try
+        {
+            trashedFile = Gio::File::create_for_uri(path);
+            fileInfo = trashedFile->query_info("trash::orig-path");
+            originalPath = fileInfo->get_attribute_as_string("trash::orig-path");
+            restoredFile = Gio::File::create_for_path(originalPath);
+            restoredParent = restoredFile->get_parent();
+
+            if (restoredParent && !restoredParent->query_exists())
+                restoredParent->make_directory_with_parents();
+
+            trashedFile->move(restoredFile);
+        }
+        catch (const Gio::Error& e)
+        {
+            if (e.code() == Gio::Error::Code::NOT_FOUND)
+                this->showErrorMessage("Error restoring ", path, e.what());
+        }
+    }
+
+    this->loadDirectory();
+}
+
+void MainWindow::onPermanentlyDeleteAction()
 {
     if (this->ui->listWidget->currentItem() == nullptr || this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?")) return;
 
