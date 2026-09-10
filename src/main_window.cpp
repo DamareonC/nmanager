@@ -407,7 +407,7 @@ void MainWindow::onRestoreFromTrashAction()
     const QList selectedItems{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
     Glib::RefPtr<Gio::File> trashedFile{};
-    Glib::RefPtr<const Gio::File> restoredFile{};
+    Glib::RefPtr<Gio::File> restoredFile{};
     Glib::RefPtr<Gio::File> restoredParent{};
     Glib::RefPtr<const Gio::FileInfo> fileInfo{};
     std::string originalPath;
