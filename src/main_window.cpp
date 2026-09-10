@@ -430,7 +430,10 @@ void MainWindow::onRestoreFromTrashAction()
             if (restoredParent && !restoredParent->query_exists())
                 restoredParent->make_directory_with_parents();
 
-            trashedFile->move(restoredFile);
+            if (!trashedFile->move(restoredFile))
+            {
+                this->showErrorMessage("The file/folder could not be restored.");
+            }
         }
         catch (const Gio::Error& e)
         {
@@ -448,39 +451,66 @@ void MainWindow::onPermanentlyDeleteAction()
 
     const QList selectedItems{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
-    std::error_code code{};
 
     paths.reserve(selectedItems.size());
 
-    for (const QListWidgetItem* const item : selectedItems)
-        paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
-
-    for (const fs::path& path : paths)
+    if (this->currentDir.startsWith("trash:///"))
     {
-        if (fs::exists(path, code))
+        for (const QListWidgetItem* const item : selectedItems)
+            paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") + item->text().toStdString());
+
+        for (const fs::path& path : paths)
         {
-            if (fs::is_directory(path, code))
+            try
             {
-                if (fs::remove_all(path, code) == static_cast<std::uintmax_t>(-1))
-                    this->showErrorMessage("Error deleting folder ", path.string(), code.message());
+                Glib::RefPtr<Gio::File> trashedFile{Gio::File::create_for_uri(path)};
+
+                if (!trashedFile->remove())
+                {
+                    this->showErrorMessage("The file/folder could not be deleted.");
+                }
             }
-            else if (code.value() == 0 && fs::is_regular_file(path, code))
+            catch (const Gio::Error& e)
             {
-                if (!fs::remove(path, code))
-                    this->showErrorMessage("Error deleting file ", path.string(), code.message());
+                if (e.code() == Gio::Error::Code::NOT_FOUND)
+                    this->showErrorMessage("Error deleting ", path, e.what());
+            }
+        }
+    }
+    else
+    {
+        std::error_code code{};
+
+        for (const QListWidgetItem* const item : selectedItems)
+            paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
+
+        for (const fs::path& path : paths)
+        {
+            if (fs::exists(path, code))
+            {
+                if (fs::is_directory(path, code))
+                {
+                    if (fs::remove_all(path, code) == static_cast<std::uintmax_t>(-1))
+                        this->showErrorMessage("Error deleting folder ", path.string(), code.message());
+                }
+                else if (code.value() == 0 && fs::is_regular_file(path, code))
+                {
+                    if (!fs::remove(path, code))
+                        this->showErrorMessage("Error deleting file ", path.string(), code.message());
+                }
+                else if (code.value() != 0)
+                {
+                    this->showErrorMessage("Error reading path ", path.string(), code.message());
+                }
             }
             else if (code.value() != 0)
             {
                 this->showErrorMessage("Error reading path ", path.string(), code.message());
             }
-        }
-        else if (code.value() != 0)
-        {
-            this->showErrorMessage("Error reading path ", path.string(), code.message());
-        }
-        else
-        {
-            this->showErrorMessage("Error reading path ", path.string(), "Path does not exist.");
+            else
+            {
+                this->showErrorMessage("Error reading path ", path.string(), "Path does not exist.");
+            }
         }
     }
 
