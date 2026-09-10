@@ -1,6 +1,5 @@
 #pragma once
 
-#include <qaction.h>
 #include <stack>
 
 #include <QListWidgetItem>

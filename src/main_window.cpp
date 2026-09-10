@@ -225,7 +225,7 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
             }
             else if (fileInfo->get_file_type() == Gio::FILE_TYPE_REGULAR)
             {
-                // QDesktopServices::openUrl(QUrl::fromLocalFile(file->uri())); // Opening file in trash folder is apparently different, implementing later
+                this->showErrorMessage("You must restore the file before opening it.");
             }
         }
         else
