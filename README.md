@@ -1,6 +1,6 @@
 # NManager
 
-NManager is a simple GUI file manager that allows you to view, create, open, and delete files and folders. NManager is written in C++ and uses the Qt toolkit.
+NManager is a simple GUI file manager that allows you to view, create, open, and delete files and folders. You can also send files and folders to the trash and restore or delete them from the trash. NManager is written in C++ and uses the Qt toolkit.
 
 So far, NManager has only been built and tested on Linux.
 
