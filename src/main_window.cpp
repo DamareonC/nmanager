@@ -3,7 +3,7 @@
 #include <giomm.h>
 
 #include "./ui_main_window.h"
-#include "main_window.h"
+#include "main_window.hpp"
 
 #include <filesystem>
 
@@ -12,6 +12,8 @@
 #include <QResizeEvent>
 
 namespace fs = std::filesystem;
+
+constexpr int DEFAULT_LIST_CAPACITY{100};
 
 MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, menu{std::make_unique<QMenu>()}
 {
@@ -108,7 +110,9 @@ void MainWindow::stripSlashes() const
         }
 
         for (const QString& token : tokens)
+        {
             newPath.append(newPath == "trash:///" ? "" : "/").append(token);
+        }
     }
 
     this->ui->lineEdit->setText(newPath);
@@ -147,11 +151,33 @@ bool MainWindow::loadDirectory()
         {
             this->ui->listWidget->clear();
 
+            QStringList dirs{};
+            QStringList files{};
+
+            dirs.reserve(DEFAULT_LIST_CAPACITY);
+            files.reserve(DEFAULT_LIST_CAPACITY);
+
             while ((fileInfo = iterator->next_file()).get() != nullptr)
             {
-                if (const std::string filename{fileInfo->get_display_name()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
-                this->ui->listWidget->addItem(fileInfo->get_display_name().c_str());
+                if (const std::string filename{fileInfo->get_display_name()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.')
+                {
+                    continue;
+                }
+
+                if (fileInfo->get_file_type() == Gio::FILE_TYPE_DIRECTORY)
+                {
+                    dirs.emplace_back(fileInfo->get_display_name().c_str());
+                }
+                else
+                {
+                    files.emplace_back(fileInfo->get_display_name().c_str());
+                }
             }
+
+            dirs.sort();
+            files.sort();
+            this->ui->listWidget->addItems(dirs);
+            this->ui->listWidget->addItems(files);
 
             this->currentDir = file->get_uri().c_str();
             return true;
@@ -169,12 +195,29 @@ bool MainWindow::loadDirectory()
         {
             this->ui->listWidget->clear();
 
+            QStringList dirs{};
+            QStringList files{};
+
+            dirs.reserve(DEFAULT_LIST_CAPACITY);
+            files.reserve(DEFAULT_LIST_CAPACITY);
+
             try
             {
                 for (const fs::directory_entry& entry : fs::directory_iterator{path})
                 {
-                    if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.') continue;
-                    this->ui->listWidget->addItem(entry.path().filename().c_str());
+                    if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.')
+                    {
+                        continue;
+                    }
+
+                    if (entry.is_directory())
+                    {
+                        dirs.emplace_back(entry.path().filename().c_str());
+                    }
+                    else
+                    {
+                        files.emplace_back(entry.path().filename().c_str());
+                    }
                 }
             }
             catch (const std::exception& e)
@@ -182,6 +225,11 @@ bool MainWindow::loadDirectory()
                 this->showErrorMessage("Error reading directory ", path, e.what());
                 return false;
             }
+
+            dirs.sort();
+            files.sort();
+            this->ui->listWidget->addItems(dirs);
+            this->ui->listWidget->addItems(files);
 
             this->currentDir = this->ui->lineEdit->text();
             return true;

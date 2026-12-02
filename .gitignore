@@ -84,7 +84,7 @@ CMakeUserPresets.json
 
 .idea/
 .vscode/
-.clangd
+.clangd/
 
 # Qt-es
 object_script.*.Release

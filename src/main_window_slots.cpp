@@ -1,7 +1,7 @@
 #include <giomm.h>
 
 #include "./ui_main_window.h"
-#include "main_window.h"
+#include "main_window.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -11,6 +11,8 @@
 #include <QInputDialog>
 
 namespace fs = std::filesystem;
+
+constexpr int ERROR_CODE_OK{};
 
 void MainWindow::onEntryActivate(const QListWidgetItem* const item)
 {
@@ -41,11 +43,17 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
         const std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
 
         if (std::error_code code{}; fs::is_directory(path, code))
+        {
             this->setCurrentDir(QString::fromStdString(path));
-        else if (code.value() == 0 && fs::is_regular_file(path, code))
+        }
+        else if (code.value() == ERROR_CODE_OK && fs::is_regular_file(path, code))
+        {
             QDesktopServices::openUrl(QUrl::fromLocalFile(path.c_str()));
-        else if (code.value() != 0)
+        }
+        else if (code.value() != ERROR_CODE_OK)
+        {
             this->showErrorMessage("Error reading path ", path, code.message());
+        }
     }
 }
 
@@ -91,7 +99,10 @@ void MainWindow::onReloadButtonClick()
 
 void MainWindow::onUpButtonClick()
 {
-    if (this->currentDir == "/") return;
+    if (this->currentDir == "/")
+    {
+        return;
+    }
 
     if (this->currentDir.count("/") == 1)
     {
@@ -132,9 +143,12 @@ void MainWindow::onAddNewFileAction()
 
         if (std::error_code code{}; fs::exists(path, code))
         {
-            if (this->showWarningMessage("Overwrite Existing File?", "This will overwrite the file, and thus cannot be undone. Are you sure you want to continue?")) return;
+            if (this->showWarningMessage("Overwrite Existing File?", "This will overwrite the file, and thus cannot be undone. Are you sure you want to continue?"))
+            {
+                return;
+            }
         }
-        else if (code.value() != 0)
+        else if (code.value() != ERROR_CODE_OK)
         {
             this->showErrorMessage("Error reading path ", path.string(), code.message());
             return;
@@ -165,16 +179,22 @@ void MainWindow::onAddNewFolderAction()
         }
 
         if (std::error_code code{}; fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString(), code))
+        {
             this->loadDirectory();
+        }
         else
+        {
             this->showErrorMessage("Error creating folder ", input.toStdString(), code.message());
+        }
     }
 }
 
 void MainWindow::onMoveToTrashAction()
 {
     if (!QFile::supportsMoveToTrash())
+    {
         this->showErrorMessage("Cannot use trash folder: Operating system not supported");
+    }
 
     const QList selectedItems{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
@@ -183,16 +203,20 @@ void MainWindow::onMoveToTrashAction()
     paths.reserve(selectedItems.size());
 
     for (const QListWidgetItem* const item : selectedItems)
+    {
         paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
+    }
 
     for (const fs::path& path : paths)
     {
         if (fs::exists(path, code))
         {
             if (!QFile::moveToTrash(path.c_str()))
+            {
                 this->showErrorMessage("Could not move to trash");
+            }
         }
-        else if (code.value() != 0)
+        else if (code.value() != ERROR_CODE_OK)
         {
             this->showErrorMessage("Error reading path ", path.string(), code.message());
         }
@@ -218,7 +242,9 @@ void MainWindow::onRestoreFromTrashAction()
     paths.reserve(selectedItems.size());
 
     for (const QListWidgetItem* const item : selectedItems)
+    {
         paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") + item->text().toStdString());
+    }
 
     for (const fs::path& path : paths)
     {
@@ -231,7 +257,9 @@ void MainWindow::onRestoreFromTrashAction()
             restoredParent = restoredFile->get_parent();
 
             if (restoredParent && !restoredParent->query_exists())
+            {
                 restoredParent->make_directory_with_parents();
+            }
 
             if (!trashedFile->move(restoredFile))
             {
@@ -241,7 +269,9 @@ void MainWindow::onRestoreFromTrashAction()
         catch (const Gio::Error& e)
         {
             if (e.code() == Gio::Error::Code::NOT_FOUND)
+            {
                 this->showErrorMessage("Error restoring ", path, e.what());
+            }
         }
     }
 
@@ -250,7 +280,10 @@ void MainWindow::onRestoreFromTrashAction()
 
 void MainWindow::onPermanentlyDeleteAction()
 {
-    if (this->ui->listWidget->currentItem() == nullptr || this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?")) return;
+    if (this->ui->listWidget->currentItem() == nullptr || this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?"))
+    {
+        return;
+    }
 
     const QList selectedItems{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
@@ -260,7 +293,9 @@ void MainWindow::onPermanentlyDeleteAction()
     if (this->currentDir.startsWith("trash:///"))
     {
         for (const QListWidgetItem* const item : selectedItems)
+        {
             paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") + item->text().toStdString());
+        }
 
         for (const fs::path& path : paths)
         {
@@ -276,7 +311,9 @@ void MainWindow::onPermanentlyDeleteAction()
             catch (const Gio::Error& e)
             {
                 if (e.code() == Gio::Error::Code::NOT_FOUND)
+                {
                     this->showErrorMessage("Error deleting ", path, e.what());
+                }
             }
         }
     }
@@ -285,7 +322,9 @@ void MainWindow::onPermanentlyDeleteAction()
         std::error_code code{};
 
         for (const QListWidgetItem* const item : selectedItems)
+        {
             paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
+        }
 
         for (const fs::path& path : paths)
         {
@@ -294,19 +333,23 @@ void MainWindow::onPermanentlyDeleteAction()
                 if (fs::is_directory(path, code))
                 {
                     if (fs::remove_all(path, code) == static_cast<std::uintmax_t>(-1))
+                    {
                         this->showErrorMessage("Error deleting folder ", path.string(), code.message());
+                    }
                 }
-                else if (code.value() == 0 && fs::is_regular_file(path, code))
+                else if (code.value() == ERROR_CODE_OK && fs::is_regular_file(path, code))
                 {
                     if (!fs::remove(path, code))
+                    {
                         this->showErrorMessage("Error deleting file ", path.string(), code.message());
+                    }
                 }
-                else if (code.value() != 0)
+                else if (code.value() != ERROR_CODE_OK)
                 {
                     this->showErrorMessage("Error reading path ", path.string(), code.message());
                 }
             }
-            else if (code.value() != 0)
+            else if (code.value() != ERROR_CODE_OK)
             {
                 this->showErrorMessage("Error reading path ", path.string(), code.message());
             }
