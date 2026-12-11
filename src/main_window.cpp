@@ -81,7 +81,9 @@ void MainWindow::setCurrentDir(const QString& path)
 {
     this->ui->lineEdit->setText(path);
 
-    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory() && oldDir != this->currentDir)
+    QString oldDir{std::move(this->currentDir)};
+
+    if (this->loadDirectory() && oldDir != this->currentDir)
     {
         this->prevDirs.emplace(std::move(oldDir));
         std::stack<QString>{}.swap(this->nextDirs);
@@ -159,7 +161,9 @@ bool MainWindow::loadDirectory()
 
             while ((fileInfo = iterator->next_file()).get() != nullptr)
             {
-                if (const std::string filename{fileInfo->get_display_name()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.')
+                const std::string filename{fileInfo->get_display_name()};
+
+                if (!filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.')
                 {
                     continue;
                 }
@@ -190,8 +194,9 @@ bool MainWindow::loadDirectory()
     else
     {
         const std::string path{this->ui->lineEdit->text().toStdString()};
+        std::error_code code{};
 
-        if (std::error_code code{}; fs::is_directory(path, code))
+        if (fs::is_directory(path, code))
         {
             this->ui->listWidget->clear();
 
@@ -205,7 +210,9 @@ bool MainWindow::loadDirectory()
             {
                 for (const fs::directory_entry& entry : fs::directory_iterator{path})
                 {
-                    if (const std::string filename{entry.path().filename().string()}; !filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.')
+                    const std::string filename{entry.path().filename().string()};
+
+                    if (!filename.empty() && !this->showHiddenFilesAction->isChecked() && filename.front() == '.')
                     {
                         continue;
                     }

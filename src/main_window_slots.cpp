@@ -41,8 +41,9 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
     else
     {
         const std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
+        std::error_code code{};
 
-        if (std::error_code code{}; fs::is_directory(path, code))
+        if (fs::is_directory(path, code))
         {
             this->setCurrentDir(QString::fromStdString(path));
         }
@@ -71,7 +72,9 @@ void MainWindow::onNextButtonClick()
 {
     this->ui->lineEdit->setText(this->nextDirs.top());
 
-    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory())
+    QString oldDir{std::move(this->currentDir)};
+
+    if (this->loadDirectory())
     {
         this->nextDirs.pop();
         this->prevDirs.emplace(std::move(oldDir));
@@ -83,7 +86,9 @@ void MainWindow::onPrevButtonClick()
 {
     this->ui->lineEdit->setText(this->prevDirs.top());
 
-    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory())
+    QString oldDir{std::move(this->currentDir)};
+
+    if (this->loadDirectory())
     {
         this->prevDirs.pop();
         this->nextDirs.emplace(std::move(oldDir));
@@ -114,7 +119,9 @@ void MainWindow::onUpButtonClick()
         this->ui->lineEdit->setText(this->currentDir.sliced(0, lastSlashIndex));
     }
 
-    if (QString oldDir{std::move(this->currentDir)}; this->loadDirectory())
+    QString oldDir{std::move(this->currentDir)};
+
+    if (this->loadDirectory())
     {
         this->prevDirs.emplace(std::move(oldDir));
         std::stack<QString>{}.swap(this->nextDirs);
@@ -130,8 +137,9 @@ void MainWindow::onTrashButtonClick()
 void MainWindow::onAddNewFileAction()
 {
     bool ok{};
+    const QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)};
 
-    if (const QString input{QInputDialog::getText(this, tr("Add New File"), tr("File name: "), QLineEdit::Normal, "", &ok)}; ok)
+    if (ok)
     {
         if (input.isEmpty())
         {
@@ -140,8 +148,9 @@ void MainWindow::onAddNewFileAction()
         }
 
         const fs::path path{this->currentDir.toStdString() + "/" + input.toStdString()};
+        std::error_code code{};
 
-        if (std::error_code code{}; fs::exists(path, code))
+        if (fs::exists(path, code))
         {
             if (this->showWarningMessage("Overwrite Existing File?", "This will overwrite the file, and thus cannot be undone. Are you sure you want to continue?"))
             {
@@ -154,7 +163,9 @@ void MainWindow::onAddNewFileAction()
             return;
         }
 
-        if (std::ofstream file{path}; file.is_open())
+        std::ofstream file{path};
+
+        if (file.is_open())
         {
             file.close();
             this->loadDirectory();
@@ -178,7 +189,9 @@ void MainWindow::onAddNewFolderAction()
             return;
         }
 
-        if (std::error_code code{}; fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString(), code))
+        std::error_code code{};
+
+        if (fs::create_directory(this->currentDir.toStdString() + "/" + input.toStdString(), code))
         {
             this->loadDirectory();
         }
@@ -285,7 +298,7 @@ void MainWindow::onPermanentlyDeleteAction()
         return;
     }
 
-    const QList selectedItems{this->ui->listWidget->selectedItems()};
+    const QList<QListWidgetItem*> selectedItems{this->ui->listWidget->selectedItems()};
     QList<fs::path> paths{};
 
     paths.reserve(selectedItems.size());
@@ -301,7 +314,7 @@ void MainWindow::onPermanentlyDeleteAction()
         {
             try
             {
-                Glib::RefPtr<Gio::File> trashedFile{Gio::File::create_for_uri(path)};
+                const Glib::RefPtr<Gio::File> trashedFile{Gio::File::create_for_uri(path)};
 
                 if (!trashedFile->remove())
                 {
