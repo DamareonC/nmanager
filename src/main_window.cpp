@@ -15,7 +15,8 @@ namespace fs = std::filesystem;
 
 constexpr int DEFAULT_LIST_CAPACITY{100};
 
-MainWindow::MainWindow(QWidget* const parent) : QMainWindow(parent), ui{new Ui::MainWindow}, menu{std::make_unique<QMenu>()}
+MainWindow::MainWindow(QWidget* const parent)
+    : QMainWindow(parent), ui{new Ui::MainWindow}, menu{std::make_unique<QMenu>()}
 {
     this->ui->setupUi(this);
     this->ui->lineEdit->setText(std::getenv("HOME"));

@@ -40,7 +40,9 @@ void MainWindow::onEntryActivate(const QListWidgetItem* const item)
     }
     else
     {
-        const std::string path{this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()};
+        const std::string path{
+            this->currentDir.toStdString() + (this->currentDir == "/" ? "" : "/") + item->text().toStdString()
+        };
         std::error_code code{};
 
         if (fs::is_directory(path, code))
@@ -152,7 +154,9 @@ void MainWindow::onAddNewFileAction()
 
         if (fs::exists(path, code))
         {
-            if (this->showWarningMessage("Overwrite Existing File?", "This will overwrite the file, and thus cannot be undone. Are you sure you want to continue?"))
+            if (this->showWarningMessage(
+                    "Overwrite Existing File?",
+                    "This will overwrite the file, and thus cannot be undone. Are you sure you want to continue?"))
             {
                 return;
             }
@@ -180,8 +184,10 @@ void MainWindow::onAddNewFileAction()
 void MainWindow::onAddNewFolderAction()
 {
     bool ok{};
+    const QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "",
+                                              &ok)};
 
-    if (const QString input{QInputDialog::getText(this, tr("Add New Folder"), tr("Folder name: "), QLineEdit::Normal, "", &ok)}; ok)
+    if (ok)
     {
         if (input.isEmpty())
         {
@@ -217,7 +223,8 @@ void MainWindow::onMoveToTrashAction()
 
     for (const QListWidgetItem* const item : selectedItems)
     {
-        paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
+        paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" +
+                           item->text().toStdString());
     }
 
     for (const fs::path& path : paths)
@@ -256,7 +263,8 @@ void MainWindow::onRestoreFromTrashAction()
 
     for (const QListWidgetItem* const item : selectedItems)
     {
-        paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") + item->text().toStdString());
+        paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") +
+                           item->text().toStdString());
     }
 
     for (const fs::path& path : paths)
@@ -293,7 +301,10 @@ void MainWindow::onRestoreFromTrashAction()
 
 void MainWindow::onPermanentlyDeleteAction()
 {
-    if (this->ui->listWidget->currentItem() == nullptr || this->showWarningMessage("Permanently Delete File/Folder?", "This will permanently delete the file/folder, and thus cannot be undone. Are you sure you want to continue?"))
+    if (this->ui->listWidget->currentItem() == nullptr ||
+        this->showWarningMessage("Permanently Delete File/Folder?",
+                                 "This will permanently delete the file/folder, and thus cannot be undone. Are you "
+                                 "sure you want to continue?"))
     {
         return;
     }
@@ -307,7 +318,8 @@ void MainWindow::onPermanentlyDeleteAction()
     {
         for (const QListWidgetItem* const item : selectedItems)
         {
-            paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") + item->text().toStdString());
+            paths.emplace_back(this->currentDir.toStdString() + (this->currentDir != "trash:///" ? "/" : "") +
+                               item->text().toStdString());
         }
 
         for (const fs::path& path : paths)
@@ -336,7 +348,8 @@ void MainWindow::onPermanentlyDeleteAction()
 
         for (const QListWidgetItem* const item : selectedItems)
         {
-            paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" + item->text().toStdString());
+            paths.emplace_back((this->currentDir != "/" ? this->currentDir.toStdString() : "") + "/" +
+                               item->text().toStdString());
         }
 
         for (const fs::path& path : paths)

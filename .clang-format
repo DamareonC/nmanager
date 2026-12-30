@@ -4,6 +4,7 @@ BasedOnStyle: LLVM
 AccessModifierOffset: -4
 AlignAfterOpenBracket: Align
 AllowAllArgumentsOnNextLine: false
+AllowShortFunctionsOnASingleLine: "Inline"
 AllowShortIfStatementsOnASingleLine: AllIfsAndElse
 AllowShortLambdasOnASingleLine: All
 AllowShortNamespacesOnASingleLine: true
@@ -31,7 +32,7 @@ BracedInitializerIndentWidth: 4
 BreakAfterOpenBracketBracedList: true
 BreakBeforeBraces: Custom
 BreakBeforeCloseBracketBracedList: true
-ColumnLimit: 0
+ColumnLimit: 120
 ConstructorInitializerIndentWidth: 4
 ContinuationIndentWidth: 4
 Cpp11BracedListStyle: true
@@ -41,6 +42,7 @@ IndentCaseLabels: true
 IndentPPDirectives: None
 IndentWidth: 4
 InsertBraces: true
+InsertNewlineAtEOF: true
 MaxEmptyLinesToKeep: 1
 PointerAlignment: Left
 SortIncludes:
